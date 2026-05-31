@@ -3,8 +3,10 @@ import type { Visibility } from './visibility';
 /**
  * Rating row from the `ratings` table. Field shapes mirror §10 (`ratings`).
  *
- * `rating_value` is 0 – 5 in 0.1 increments (e.g. 4.7), validated by the Zod
- * schema in `@legible/validators`. 0 is a valid, intentional rating.
+ * `rating_value` is 0 – 5 with 0.01 precision (e.g. 4.82) — the star drag snaps to
+ * 0.1, typed entry allows 0.01 — validated by the Zod schema in
+ * `@legible/validators` and stored as `numeric(3,2)`. 0 is a valid, intentional
+ * rating.
  */
 export interface Rating {
   id: string;
@@ -20,7 +22,7 @@ export interface Rating {
 
 /**
  * `POST /ratings` body (§18 `CreateRatingRequest`). `ratingValue` is validated
- * 0–5 in 0.1 steps by the Zod schema; `mediaAssetIds` is 0–6 gallery photos
+ * 0–5 with 0.01 precision by the Zod schema; `mediaAssetIds` is 0–6 gallery photos
  * attached via the Phase 2 media pipeline. `addToRankingIds` is accepted but a
  * documented no-op until rankings land in Phase 7.
  */

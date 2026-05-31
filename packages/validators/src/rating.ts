@@ -3,18 +3,20 @@ import { z } from 'zod';
 import { VisibilitySchema } from './visibility';
 
 /**
- * Rating value is 0 – 5 in 0.1 increments (e.g. 4.7). 0 is a valid, intentional
- * rating — "unrated" just means nothing was published. The tenth-step check is a
- * refinement that rejects e.g. 4.75. It is deliberately **float-tolerant**: tenths
- * are not binary-exact, so an exact `n * 10 === Math.round(n * 10)` would wrongly
- * reject 0.3 / 2.9 / 4.7 (unlike the old half-step rule, where halves were exact).
+ * Rating value is 0 – 5 with 0.01 precision (e.g. 4.82). The star drag snaps to
+ * 0.1; typed entry on the Rate screen allows 0.01. 0 is a valid, intentional
+ * rating — "unrated" just means nothing was published. The hundredth-step check is
+ * a refinement that rejects e.g. 4.825. It is deliberately **float-tolerant**:
+ * hundredths are not binary-exact, so an exact `n * 100 === Math.round(n * 100)`
+ * would wrongly reject values like 0.07 / 4.82 (the same class of float bug the
+ * earlier tenth-step rule guarded against).
  */
 export const RatingValueSchema = z
   .number()
   .min(0)
   .max(5.0)
-  .refine((n) => Math.abs(n * 10 - Math.round(n * 10)) < 1e-9, {
-    message: 'rating_value must be a multiple of 0.1',
+  .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-9, {
+    message: 'rating_value must be a multiple of 0.01',
   });
 
 export const RatingSchema = z.object({
@@ -34,7 +36,7 @@ export const MAX_RATING_PHOTOS = 6;
 
 /**
  * `POST /ratings` body (§18 `CreateRatingRequest`). Rejects the D7 invalids:
- * out-of-range / non-tenth-step `ratingValue`, missing `itemId`, a `visibility`
+ * out-of-range / non-hundredth-step `ratingValue`, missing `itemId`, a `visibility`
  * outside the enum, and more than {@link MAX_RATING_PHOTOS} photos.
  */
 export const CreateRatingRequestSchema = z.object({

@@ -114,8 +114,8 @@ describe('schemas — sad paths', () => {
     expect(() => RatingValueSchema.parse(5.5)).toThrow();
   });
 
-  it('rejects a Rating that is not a tenth-step', () => {
-    expect(() => RatingValueSchema.parse(3.75)).toThrow();
+  it('rejects a Rating that is not a hundredth-step', () => {
+    expect(() => RatingValueSchema.parse(3.755)).toThrow();
   });
 
   it('rejects a MediaAsset with an unknown moderation status', () => {
@@ -253,9 +253,9 @@ describe('rating/item request DTOs — sad paths (D7)', () => {
     ).toThrow();
   });
 
-  it('rejects a non-tenth-step ratingValue', () => {
+  it('rejects a non-hundredth-step ratingValue', () => {
     expect(() =>
-      CreateRatingRequestSchema.parse({ ...createRatingRequestFixture, ratingValue: 4.87 }),
+      CreateRatingRequestSchema.parse({ ...createRatingRequestFixture, ratingValue: 4.875 }),
     ).toThrow();
   });
 
