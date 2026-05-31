@@ -367,66 +367,67 @@ describe('profile/social DTOs — sad paths (B3 + self/shape)', () => {
   });
 });
 
-describe('rating value — 0.1 scale (continuous-rating-scale)', () => {
-  // CR1 — accepts the documented in-range tenth-steps, including 0 and 5.0.
-  it.each([0, 0.1, 0.3, 2.9, 4.7, 5.0])('accepts %p', (v) => {
+describe('rating value — 0.01 scale (rating-precise-entry)', () => {
+  // RP6 — accepts in-range hundredth-steps, including 0, two-decimal values, and 5.0.
+  it.each([0, 0.05, 0.1, 0.3, 2.9, 4.7, 4.82, 5.0])('accepts %p', (v) => {
     expect(RatingValueSchema.parse(v)).toBe(v);
   });
 
-  // CR1 — rejects out-of-range, non-tenth, and NaN.
-  it.each([-0.1, 5.1, 4.75, 4.87, NaN])('rejects %p', (v) => {
+  // RP6 — rejects out-of-range, sub-hundredth (3-dp), and NaN. Note 4.82/4.87 are
+  // now VALID (the old tenth-step rule rejected them); 4.825 is the new boundary.
+  it.each([-0.1, 5.1, 4.825, 4.875, NaN])('rejects %p', (v) => {
     expect(() => RatingValueSchema.parse(v)).toThrow();
   });
 
-  // CR2 — float-tolerant: binary-inexact tenths must NOT be rejected by IEEE-754
-  // error (an exact `Math.round(n * 10) === n * 10` check would reject these).
-  it.each([0.3, 2.9, 4.7])('accepts the binary-inexact tenth %p (float tolerance)', (v) => {
+  // RP6 — float-tolerant: binary-inexact hundredths must NOT be rejected by IEEE-754
+  // error (an exact `Math.round(n * 100) === n * 100` check would reject these).
+  it.each([0.07, 0.29, 4.82])('accepts the binary-inexact hundredth %p (float tolerance)', (v) => {
     expect(RatingValueSchema.parse(v)).toBe(v);
   });
 
-  // CR4 — pre-existing half-step values stay valid (back-compat, no backfill).
-  it.each([0.5, 4.5, 5.0])('still accepts the legacy half-step %p', (v) => {
+  // RP6 — pre-existing tenth- and half-step values stay valid (back-compat).
+  it.each([0.5, 4.5, 4.7, 5.0])('still accepts the legacy %p', (v) => {
     expect(RatingValueSchema.parse(v)).toBe(v);
   });
 
-  it('accepts every tenth-step across 0–5', () => {
-    for (let i = 0; i <= 50; i += 1) {
-      const v = i / 10;
+  it('accepts every hundredth-step across 0–5', () => {
+    for (let i = 0; i <= 500; i += 1) {
+      const v = i / 100;
       expect(RatingValueSchema.parse(v)).toBe(v);
     }
   });
 
-  // CR12 — the refinement message names the new step.
-  it('reports a "multiple of 0.1" message for a non-tenth value', () => {
-    const result = RatingValueSchema.safeParse(4.75);
+  // RP11 — the refinement message names the new step.
+  it('reports a "multiple of 0.01" message for a sub-hundredth value', () => {
+    const result = RatingValueSchema.safeParse(4.825);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe('rating_value must be a multiple of 0.1');
+      expect(result.error.issues[0]?.message).toBe('rating_value must be a multiple of 0.01');
     }
   });
 });
 
-describe('rating request DTOs — 0.1 scale (continuous-rating-scale)', () => {
-  // CR3 — DTOs accept 4.7 and 0, reject 4.75 and 5.1, on both create and update.
-  it.each([4.7, 0])('CreateRatingRequest accepts ratingValue %p', (ratingValue) => {
+describe('rating request DTOs — 0.01 scale (rating-precise-entry)', () => {
+  // RP7 — DTOs accept 4.82 and 0, reject 4.825 and 5.1, on both create and update.
+  it.each([4.82, 0])('CreateRatingRequest accepts ratingValue %p', (ratingValue) => {
     expect(() =>
       CreateRatingRequestSchema.parse({ ...createRatingRequestFixture, ratingValue }),
     ).not.toThrow();
   });
 
-  it.each([4.75, 5.1])('CreateRatingRequest rejects ratingValue %p', (ratingValue) => {
+  it.each([4.825, 5.1])('CreateRatingRequest rejects ratingValue %p', (ratingValue) => {
     expect(() =>
       CreateRatingRequestSchema.parse({ ...createRatingRequestFixture, ratingValue }),
     ).toThrow();
   });
 
-  it.each([4.7, 0])('UpdateRatingRequest accepts ratingValue %p', (ratingValue) => {
+  it.each([4.82, 0])('UpdateRatingRequest accepts ratingValue %p', (ratingValue) => {
     expect(() =>
       UpdateRatingRequestSchema.parse({ ...updateRatingRequestFixture, ratingValue }),
     ).not.toThrow();
   });
 
-  it.each([4.75, 5.1])('UpdateRatingRequest rejects ratingValue %p', (ratingValue) => {
+  it.each([4.825, 5.1])('UpdateRatingRequest rejects ratingValue %p', (ratingValue) => {
     expect(() =>
       UpdateRatingRequestSchema.parse({ ...updateRatingRequestFixture, ratingValue }),
     ).toThrow();
