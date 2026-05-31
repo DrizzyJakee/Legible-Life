@@ -1,0 +1,8 @@
+# Local Supabase stack runtime
+.branches/
+.temp/
+
+# Local env (use root .env.local for shared keys)
+.env
+.env.*
+!.env.example

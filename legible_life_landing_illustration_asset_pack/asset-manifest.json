@@ -1,0 +1,17 @@
+{
+  "asset_catalog": "LegibleLifeLandingIllustrationAssets.xcassets",
+  "primary_asset_for_ios_landing": "LLLandingCafeSceneMobile",
+  "assets": {
+    "LLLandingCafeSceneOriginal": "Full original illustration, 1672x941.",
+    "LLLandingCafeSceneWide": "16:9 wide hero crop, @1x/@2x/@3x.",
+    "LLLandingCafeSceneMobile": "Recommended phone landing crop, @1x/@2x/@3x.",
+    "LLLandingCafeSceneTall": "Tall phone canvas with cream space and illustration at the bottom, @1x/@2x/@3x.",
+    "LLLandingCafeSceneBottom": "People/table-focused crop for lower hero sections, @1x/@2x/@3x."
+  },
+  "swiftui_usage": "Image(\"LLLandingCafeSceneMobile\").resizable().scaledToFit()",
+  "notes": [
+    "Do not recreate the illustration in code. Import the .xcassets folder into Xcode and reference it by image name.",
+    "The PNG background is cream to blend with LLCreamAlt (#F7F2EB).",
+    "Use Mobile for the onboarding landing page; use Wide for web/landscape; use Tall if you want the image asset to include blank cream space above the scene."
+  ]
+}

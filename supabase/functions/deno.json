@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "lib": ["esnext", "dom"],
+    "strict": true
+  },
+  "imports": {
+    "@legible/types": "./_shared/types/index.ts",
+    "@legible/types/util": "./_shared/types/util.ts",
+    "@legible/validators": "./_shared/validators/index.ts",
+    "@legible/media": "./_shared/media/index.ts",
+    "@legible/providers": "./_shared/providers/index.ts",
+    "@legible/analytics": "./_shared/analytics/index.ts",
+    "zod": "npm:zod@3.23.8"
+  }
+}

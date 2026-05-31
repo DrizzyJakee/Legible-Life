@@ -1,0 +1,27 @@
+{
+  "name": "legible-life",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Legible Life — a social taste ledger. Mobile-first Expo + RN + TS app with Supabase backend.",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20.9.0 <21"
+  },
+  "scripts": {
+    "lint": "pnpm -r --workspace-concurrency=1 run lint",
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck",
+    "test": "pnpm -r --workspace-concurrency=1 run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "mobile:dev": "pnpm --filter mobile run start",
+    "mobile:ios": "pnpm --filter mobile run ios",
+    "mobile:android": "pnpm --filter mobile run android",
+    "supabase:reset": "pnpm --filter supabase run db:reset",
+    "supabase:assert": "pnpm --filter supabase run db:assert-schema && pnpm --filter supabase run db:assert-seed"
+  },
+  "devDependencies": {
+    "@legible/config": "workspace:*",
+    "prettier": "3.3.3",
+    "typescript": "5.4.5"
+  }
+}

@@ -1,0 +1,17 @@
+# Expo / React Native build artifacts and caches that Expo CLI manages.
+# Root .gitignore already covers most of these; this file exists so the
+# Expo CLI does not try to write to it on each `expo start` and trip
+# EACCES on a fresh clone.
+
+.expo/
+.expo-shared/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native build outputs (when prebuild ever runs)
+/ios
+/android
+
+# Metro
+.metro-health-check*

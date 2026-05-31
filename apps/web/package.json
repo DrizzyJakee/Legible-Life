@@ -1,0 +1,11 @@
+{
+  "name": "@legible/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Placeholder workspace for the Legible Life web app. Full Next.js scaffold + admin route lands in Phase 11.",
+  "scripts": {
+    "lint": "echo 'web: placeholder workspace; Next.js scaffold lands in Phase 11' && exit 0",
+    "typecheck": "echo 'web: placeholder workspace; no TS yet' && exit 0",
+    "test": "echo 'web: no tests yet' && exit 0"
+  }
+}

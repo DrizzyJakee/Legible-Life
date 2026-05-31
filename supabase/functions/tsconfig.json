@@ -1,0 +1,38 @@
+{
+  "extends": "@legible/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    "moduleResolution": "Bundler",
+    "module": "ESNext",
+    "types": []
+  },
+  "include": ["**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "_shared",
+    "media/index.ts",
+    "media/runtime.ts",
+    "media/image.ts",
+    "items/index.ts",
+    "items/runtime.ts",
+    "ratings/index.ts",
+    "ratings/runtime.ts",
+    "profiles/index.ts",
+    "profiles/runtime.ts",
+    "social/index.ts",
+    "social/runtime.ts",
+    "feed/index.ts",
+    "feed/runtime.ts",
+    "engagement/index.ts",
+    "engagement/runtime.ts",
+    "search/index.ts",
+    "search/runtime.ts",
+    "rankings/index.ts",
+    "rankings/runtime.ts",
+    "accolades/index.ts",
+    "accolades/runtime.ts",
+    "notifications/index.ts",
+    "notifications/runtime.ts"
+  ]
+}

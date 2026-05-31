@@ -1,0 +1,32 @@
+{
+  "name": "@legible/analytics",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Analytics event captor stub for Legible Life. Typed event names forwarded through an injectable captor; the real PostHog client is wired in Phase 12.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@legible/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@legible/config": "workspace:*",
+    "eslint": "9.12.0",
+    "typescript": "5.4.5",
+    "vitest": "1.6.0"
+  }
+}

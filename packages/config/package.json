@@ -1,0 +1,35 @@
+{
+  "name": "@legible/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shareable ESLint / Prettier / tsconfig base for the Legible Life monorepo.",
+  "exports": {
+    "./eslint": "./eslint.config.mjs",
+    "./prettier": "./prettier.config.mjs",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "files": [
+    "eslint.config.mjs",
+    "prettier.config.mjs",
+    "tsconfig.base.json"
+  ],
+  "scripts": {
+    "lint": "echo 'config: no source to lint' && exit 0",
+    "typecheck": "echo 'config: pure JSON/MJS, no tsc' && exit 0",
+    "test": "echo 'config: no tests' && exit 0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "@eslint/js": "9.12.0",
+    "@typescript-eslint/eslint-plugin": "8.8.1",
+    "@typescript-eslint/parser": "8.8.1",
+    "eslint-plugin-import": "2.31.0",
+    "globals": "15.11.0",
+    "typescript-eslint": "8.8.1"
+  }
+}
