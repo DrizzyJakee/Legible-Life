@@ -57,6 +57,23 @@ insert into profiles (id, username, display_name, bio, location_label, default_v
    'Film and indie albums. Always recommending.', 'NYC', 'public', true)
 on conflict (id) do nothing;
 
+update profiles
+set avatar_url = case id
+  when 'aaaa1111-1111-4111-8111-111111111111' then 'https://i.pravatar.cc/160?u=legible-jake'
+  when 'aaaa2222-2222-4222-8222-222222222222' then 'https://i.pravatar.cc/160?u=legible-sophie'
+  when 'aaaa3333-3333-4333-8333-333333333333' then 'https://i.pravatar.cc/160?u=legible-alex'
+  when 'aaaa4444-4444-4444-8444-444444444444' then 'https://i.pravatar.cc/160?u=legible-maya'
+  when 'aaaa5555-5555-4555-8555-555555555555' then 'https://i.pravatar.cc/160?u=legible-sarah'
+  else avatar_url
+end
+where id in (
+  'aaaa1111-1111-4111-8111-111111111111',
+  'aaaa2222-2222-4222-8222-222222222222',
+  'aaaa3333-3333-4333-8333-333333333333',
+  'aaaa4444-4444-4444-8444-444444444444',
+  'aaaa5555-5555-4555-8555-555555555555'
+);
+
 -- =============================================================================
 -- 2. items — ≥ 40 across all 12 MVP categories
 -- =============================================================================
@@ -115,6 +132,57 @@ insert into items (id, category, title, subtitle, source, source_id, metadata) v
   -- other (1)
   ('b00cb00c-000c-400c-800c-000000000001', 'other', 'Sleep No More', 'Immersive theatre, NYC', 'user_created', 'sleep-no-more', '{}'::jsonb)
 on conflict (id) do nothing;
+
+update items
+set image_url = case id
+  when 'b001b001-0001-4001-8001-000000000001' then 'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg'
+  when 'b001b001-0001-4001-8001-000000000002' then 'https://picsum.photos/seed/legible-inception/640/900'
+  when 'b001b001-0001-4001-8001-000000000003' then 'https://picsum.photos/seed/legible-past-lives/640/900'
+  when 'b001b001-0001-4001-8001-000000000004' then 'https://picsum.photos/seed/legible-prisoners/640/900'
+  when 'b001b001-0001-4001-8001-000000000005' then 'https://picsum.photos/seed/legible-the-departed/640/900'
+  when 'b002b002-0002-4002-8002-000000000001' then 'https://picsum.photos/seed/legible-succession/640/900'
+  when 'b002b002-0002-4002-8002-000000000002' then 'https://image.tmdb.org/t/p/w500/lFf6LLrQjYldcZItzOkGmMMigP7.jpg'
+  when 'b002b002-0002-4002-8002-000000000003' then 'https://picsum.photos/seed/legible-the-bear/640/900'
+  when 'b003b003-0003-4003-8003-000000000001' then 'https://picsum.photos/seed/legible-blonde-album/900/900'
+  when 'b005b005-0005-4005-8005-000000000001' then 'https://books.google.com/books/content?id=OZAfBQAAQBAJ&zoom=1'
+  when 'b005b005-0005-4005-8005-000000000002' then 'https://picsum.photos/seed/legible-the-overstory/640/900'
+  when 'b005b005-0005-4005-8005-000000000005' then 'https://picsum.photos/seed/legible-sea-of-tranquility/640/900'
+  when 'b006b006-0006-4006-8006-000000000001' then 'https://picsum.photos/seed/legible-via-carota/900/900'
+  when 'b006b006-0006-4006-8006-000000000003' then 'https://picsum.photos/seed/legible-dante-nyc/900/900'
+  when 'b006b006-0006-4006-8006-000000000004' then 'https://picsum.photos/seed/legible-joes-pizza/900/900'
+  when 'b006b006-0006-4006-8006-000000000005' then 'https://picsum.photos/seed/legible-lucali/900/900'
+  when 'b007b007-0007-4007-8007-000000000001' then 'https://picsum.photos/seed/legible-attaboy/900/900'
+  when 'b007b007-0007-4007-8007-000000000003' then 'https://picsum.photos/seed/legible-death-and-co/900/900'
+  when 'b008b008-0008-4008-8008-000000000001' then 'https://picsum.photos/seed/legible-high-line/900/900'
+  when 'b008b008-0008-4008-8008-000000000002' then 'https://picsum.photos/seed/legible-prospect-park/900/900'
+  when 'b008b008-0008-4008-8008-000000000003' then 'https://picsum.photos/seed/legible-met-museum/900/900'
+  when 'b008b008-0008-4008-8008-000000000004' then 'https://picsum.photos/seed/legible-brooklyn-bridge-park/900/900'
+  else image_url
+end
+where id in (
+  'b001b001-0001-4001-8001-000000000001',
+  'b001b001-0001-4001-8001-000000000002',
+  'b001b001-0001-4001-8001-000000000003',
+  'b001b001-0001-4001-8001-000000000004',
+  'b001b001-0001-4001-8001-000000000005',
+  'b002b002-0002-4002-8002-000000000001',
+  'b002b002-0002-4002-8002-000000000002',
+  'b002b002-0002-4002-8002-000000000003',
+  'b003b003-0003-4003-8003-000000000001',
+  'b005b005-0005-4005-8005-000000000001',
+  'b005b005-0005-4005-8005-000000000002',
+  'b005b005-0005-4005-8005-000000000005',
+  'b006b006-0006-4006-8006-000000000001',
+  'b006b006-0006-4006-8006-000000000003',
+  'b006b006-0006-4006-8006-000000000004',
+  'b006b006-0006-4006-8006-000000000005',
+  'b007b007-0007-4007-8007-000000000001',
+  'b007b007-0007-4007-8007-000000000003',
+  'b008b008-0008-4008-8008-000000000001',
+  'b008b008-0008-4008-8008-000000000002',
+  'b008b008-0008-4008-8008-000000000003',
+  'b008b008-0008-4008-8008-000000000004'
+);
 
 -- =============================================================================
 -- 3. ratings — ≥ 25 mixed visibility
@@ -178,6 +246,23 @@ insert into rankings (id, user_id, title, slug, description, category, visibilit
    'Best Coffee Shops', 'best-coffee-shops', 'Quiet, well-lit, good drinks.',
    'place', 'friends', false, false)
 on conflict (id) do nothing;
+
+update rankings
+set cover_image_url = case id
+  when 'd001d001-0001-4001-8001-000000000001' then 'https://picsum.photos/seed/legible-date-spots-list/900/900'
+  when 'd001d001-0001-4001-8001-000000000002' then 'https://picsum.photos/seed/legible-sci-fi-list/900/900'
+  when 'd002d002-0002-4002-8002-000000000001' then 'https://picsum.photos/seed/legible-hidden-gems-list/900/900'
+  when 'd003d003-0003-4003-8003-000000000001' then 'https://picsum.photos/seed/legible-alex-sci-fi-list/900/900'
+  when 'd004d004-0004-4004-8004-000000000001' then 'https://picsum.photos/seed/legible-coffee-shops-list/900/900'
+  else cover_image_url
+end
+where id in (
+  'd001d001-0001-4001-8001-000000000001',
+  'd001d001-0001-4001-8001-000000000002',
+  'd002d002-0002-4002-8002-000000000001',
+  'd003d003-0003-4003-8003-000000000001',
+  'd004d004-0004-4004-8004-000000000001'
+);
 
 insert into ranking_items (id, ranking_id, item_id, position, note) values
   -- Jake's Top NYC Date Spots (5 items)
@@ -370,6 +455,10 @@ insert into rankings (id, user_id, title, slug, description, category, visibilit
    'Best Sci-Fi Movies', 'best-sci-fi-movies-sophie', 'My take on Jake''s list.',
    'movie', 'public', 'd001d001-0001-4001-8001-000000000002', 'Best Sci-Fi Movies')
 on conflict (id) do nothing;
+
+update rankings
+set cover_image_url = 'https://picsum.photos/seed/legible-sophie-sci-fi-list/900/900'
+where id = 'd006d006-0006-4006-8006-000000000001';
 
 insert into ranking_items (id, ranking_id, item_id, position, note) values
   ('e006e006-0006-4006-8006-000000000001', 'd006d006-0006-4006-8006-000000000001', 'b001b001-0001-4001-8001-000000000001', 1, null),

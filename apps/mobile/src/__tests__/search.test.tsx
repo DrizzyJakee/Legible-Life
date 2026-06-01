@@ -100,23 +100,67 @@ beforeEach(() => {
   } as unknown as Item);
 });
 
-describe('Search tabs (I1)', () => {
-  it('renders exactly Top/People/Lists/Titles/Places in order, no extra chips', () => {
+describe('Search discovery tabs', () => {
+  it('renders the mockup category strip without a Watches tab', () => {
     const { getByTestId, queryByTestId } = render(withQuery(<SearchTabScreen />));
-    for (const key of ['top', 'people', 'lists', 'titles', 'places']) {
+    for (const key of ['for-you', 'people', 'titles', 'lists', 'places']) {
       expect(getByTestId(`search-tab-${key}`)).toBeTruthy();
     }
+    expect(queryByTestId('search-tab-watches')).toBeNull();
+    expect(queryByTestId('search-tab-top')).toBeNull();
     expect(queryByTestId('search-tab-movie')).toBeNull();
     expect(queryByTestId('search-tab-categories')).toBeNull();
+  });
+
+  it('changes the below-minimum discovery body when category tabs are pressed', () => {
+    const { getByTestId, getByText } = render(withQuery(<SearchTabScreen />));
+
+    fireEvent.press(getByTestId('search-tab-people'));
+    expect(getByTestId('search-discovery-people')).toBeTruthy();
+    expect(getByText('People to follow')).toBeTruthy();
+
+    fireEvent.press(getByTestId('search-tab-titles'));
+    expect(getByTestId('search-discovery-titles')).toBeTruthy();
+    expect(getByText('Titles for you')).toBeTruthy();
+
+    fireEvent.press(getByTestId('search-tab-lists'));
+    expect(getByTestId('search-discovery-lists')).toBeTruthy();
+    expect(getByText('Lists to save')).toBeTruthy();
+
+    fireEvent.press(getByTestId('search-tab-places'));
+    expect(getByTestId('search-discovery-places')).toBeTruthy();
+    expect(getByText('Places for you')).toBeTruthy();
+  });
+
+  it('expands For You discovery sections from the See all controls', () => {
+    const { getByTestId, queryByTestId } = render(withQuery(<SearchTabScreen />));
+
+    expect(queryByTestId('suggested-card-osteria')).toBeNull();
+    fireEvent.press(getByTestId('discovery-action-suggested-for-you'));
+    expect(getByTestId('suggested-card-osteria')).toBeTruthy();
+
+    expect(queryByTestId('fyp-pick-dolomites')).toBeNull();
+    fireEvent.press(getByTestId('discovery-action-fyp-picks'));
+    expect(getByTestId('fyp-pick-dolomites')).toBeTruthy();
   });
 });
 
 describe('below-min query (P6v)', () => {
-  it('shows the empty-state and does not fetch before the minimum length', () => {
-    const { getByTestId } = render(withQuery(<SearchTabScreen />));
-    expect(getByTestId('search-empty')).toBeTruthy();
+  it('shows the discovery landing and does not fetch before the minimum length', () => {
+    const { getByTestId, getByText } = render(withQuery(<SearchTabScreen />));
+    expect(getByTestId('search-discovery')).toBeTruthy();
+    expect(getByText('Suggested for you')).toBeTruthy();
+    expect(getByText('FYP picks')).toBeTruthy();
+    expect(getByTestId('fyp-pick-atomic-habits')).toBeTruthy();
+    expect(getByTestId('recent-search-Osteria Francescana')).toBeTruthy();
     expect(mockedSearchTop).not.toHaveBeenCalled();
     expect(mockedSearchTab).not.toHaveBeenCalled();
+  });
+
+  it('runs a recent search chip when tapped', async () => {
+    const { getByTestId } = render(withQuery(<SearchTabScreen />));
+    fireEvent.press(getByTestId('recent-search-Osteria Francescana'));
+    await waitFor(() => expect(mockedSearchTop).toHaveBeenCalledWith('tok', 'Osteria Francescana'));
   });
 });
 
@@ -125,7 +169,7 @@ describe('Top is sectioned People-first (I2 / P6b)', () => {
     const { getByTestId } = render(withQuery(<SearchTabScreen />));
     fireEvent.changeText(getByTestId('search-input'), 'dune');
     await waitFor(() => expect(mockedSearchTop).toHaveBeenCalledWith('tok', 'dune'));
-    expect(getByTestId('search-section-people')).toBeTruthy();
+    await waitFor(() => expect(getByTestId('search-section-people')).toBeTruthy());
     expect(getByTestId('search-person-p-quill')).toBeTruthy();
     expect(getByTestId('search-section-lists')).toBeTruthy();
     expect(getByTestId('search-section-titles')).toBeTruthy();
@@ -137,9 +181,9 @@ describe('non-blocking external fallback (I4 / P6i)', () => {
     const { getByTestId } = render(withQuery(<SearchTabScreen />));
     fireEvent.press(getByTestId('search-tab-titles'));
     fireEvent.changeText(getByTestId('search-input'), 'zbloop');
-    // local results render first…
+    // local results render first...
     await waitFor(() => expect(getByTestId('search-item-it1')).toBeTruthy());
-    // …then the sparse signal fires the external second pass, appended after.
+    // ...then the sparse signal fires the external second pass, appended after.
     await waitFor(() =>
       expect(mockedSearchExternal).toHaveBeenCalledWith('tok', 'titles', 'zbloop'),
     );
@@ -148,7 +192,7 @@ describe('non-blocking external fallback (I4 / P6i)', () => {
 });
 
 describe('tap routing (scope decision 2 / P6l, P6p)', () => {
-  it('routes person→profile, list→list detail, title→rate', async () => {
+  it('routes person to profile, list to list detail, title to rate', async () => {
     const { getByTestId } = render(withQuery(<SearchTabScreen />));
     fireEvent.changeText(getByTestId('search-input'), 'dune');
     await waitFor(() => expect(getByTestId('search-person-p-quill')).toBeTruthy());

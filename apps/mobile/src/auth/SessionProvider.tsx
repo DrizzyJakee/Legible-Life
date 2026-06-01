@@ -23,26 +23,35 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadProfile(active: Session | null): Promise<void> {
-    if (!active) {
-      setProfile(null);
-      return;
-    }
-    const me = await fetchMe(active.access_token).catch(() => null);
-    setProfile(me);
+  // Read the caller's profile, or null when signed out / unreachable.
+  async function fetchProfile(active: Session | null): Promise<Profile | null> {
+    if (!active) return null;
+    return fetchMe(active.access_token).catch(() => null);
   }
 
   useEffect(() => {
     let mounted = true;
-    void supabase.auth.getSession().then(async ({ data }) => {
-      if (!mounted) return;
-      setSession(data.session);
-      await loadProfile(data.session);
-      if (mounted) setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    let pending = 0;
+
+    // Resolve a session → its profile, holding `loading` until the profile read
+    // settles. The auth gate (app/index.tsx) routes off this state, so exposing
+    // a fresh session before its profile loads bounces returning users back to
+    // handle setup. Both the initial read and every later auth change funnel
+    // through here; `pending` drops a stale resolve that lands after a newer
+    // sign-in/refresh has started.
+    async function resolve(next: Session | null): Promise<void> {
+      const id = ++pending;
       setSession(next);
-      void loadProfile(next);
+      setLoading(true);
+      const me = await fetchProfile(next);
+      if (!mounted || id !== pending) return;
+      setProfile(me);
+      setLoading(false);
+    }
+
+    void supabase.auth.getSession().then(({ data }) => resolve(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      void resolve(next);
     });
     return () => {
       mounted = false;
@@ -55,7 +64,9 @@ export function SessionProvider({ children }: { children: ReactNode }): React.JS
       session,
       profile,
       loading,
-      refreshProfile: () => loadProfile(session),
+      refreshProfile: async () => {
+        setProfile(await fetchProfile(session));
+      },
     }),
     [session, profile, loading],
   );

@@ -4,7 +4,13 @@
 // sticky bottom CTA ("Rate it too" + share). A removed post resolves to a tombstone.
 // Every prior testID + interaction is preserved (post-detail.test.tsx).
 
-import type { CommentNode, MediaAssetPreview, PostDetail, RatingPostPayload } from '@legible/types';
+import type {
+  CommentNode,
+  MediaAssetPreview,
+  PostDetail,
+  RankingPostPayload,
+  RatingPostPayload,
+} from '@legible/types';
 import { tokens } from '@legible/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -31,7 +37,7 @@ import { useSession } from '../../src/auth/useSession';
 import { CommentThread } from '../../src/components/CommentThread';
 import { ScreenContainer } from '../../src/components/forms';
 import { PersonName } from '../../src/components/PersonName';
-import { rateHref } from '../../src/routes';
+import { listHref, rateHref } from '../../src/routes';
 import { Avatar, Button, Icon, IconButton, StarRating } from '../../src/ui';
 
 function uuidv4(): string {
@@ -78,6 +84,9 @@ function saveTargetOf(
 ): { targetType: 'item' | 'ranking'; targetId: string } | null {
   if (post.type === 'rating') {
     return { targetType: 'item', targetId: (post.payload as RatingPostPayload).itemId };
+  }
+  if (post.type === 'ranking') {
+    return { targetType: 'ranking', targetId: (post.payload as RankingPostPayload).rankingId };
   }
   return null;
 }
@@ -208,6 +217,7 @@ export default function PostDetailScreen(): React.JSX.Element {
   }
 
   const ratingPayload = post.type === 'rating' ? (post.payload as RatingPostPayload) : null;
+  const rankingPayload = post.type === 'ranking' ? (post.payload as RankingPostPayload) : null;
   const firstPhoto = post.mediaPreview?.[0];
 
   return (
@@ -258,6 +268,40 @@ export default function PostDetailScreen(): React.JSX.Element {
                 ) : null}
               </View>
             </View>
+          </View>
+        ) : rankingPayload ? (
+          <View testID="post-ranking-card" style={{ gap: tokens.spacing.sm }}>
+            <View style={{ flexDirection: 'row', gap: tokens.spacing.md }}>
+              <HeroThumb photo={firstPhoto} />
+              <View style={{ flex: 1, gap: tokens.spacing.xs }}>
+                <Text
+                  style={{
+                    fontSize: tokens.fontSize.xl,
+                    fontFamily: tokens.fontFamily.bold,
+                    fontWeight: tokens.fontWeight.bold,
+                    color: tokens.color.text,
+                  }}
+                >
+                  {rankingPayload.title}
+                </Text>
+                <Text style={{ color: tokens.color.textMuted, fontSize: tokens.fontSize.sm }}>
+                  {rankingPayload.itemCount === 1
+                    ? '1 item'
+                    : `${rankingPayload.itemCount} items`}
+                </Text>
+                {rankingPayload.previewItemTitles.length > 0 ? (
+                  <Text style={{ color: tokens.color.text, fontSize: tokens.fontSize.sm }}>
+                    {rankingPayload.previewItemTitles.join(' · ')}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            <Button
+              testID="post-view-list"
+              label="View list"
+              leftIcon="lists"
+              onPress={() => router.push(listHref(rankingPayload.rankingId))}
+            />
           </View>
         ) : (
           <Text style={{ color: tokens.color.text }}>{post.type} post</Text>

@@ -7,13 +7,18 @@
 import { tokens } from '@legible/ui';
 import { Circle, Line, Path, Polygon, Polyline, Rect, Svg } from 'react-native-svg';
 
+const HEART_PATH =
+  'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
+
 export type IconName =
   // tab bar / nav
   | 'home'
+  | 'home-filled'
   | 'search'
   | 'plus'
   | 'lists'
   | 'profile'
+  | 'profile-filled'
   // header / actions
   | 'bell'
   | 'share'
@@ -34,9 +39,13 @@ export type IconName =
   | 'star-filled'
   | 'star-half'
   | 'check'
+  | 'clock'
+  | 'bar-chart'
+  | 'log-out'
   // social / forms
   | 'person'
   | 'person-add'
+  | 'users'
   | 'filter'
   | 'eye'
   | 'eye-off'
@@ -44,7 +53,10 @@ export type IconName =
   | 'mail'
   | 'at'
   | 'camera'
+  | 'image'
+  | 'globe'
   | 'map'
+  | 'pin'
   // create-screen categories
   | 'movie'
   | 'tv'
@@ -52,7 +64,8 @@ export type IconName =
   | 'book'
   | 'restaurant'
   | 'bar'
-  | 'event';
+  | 'event'
+  | 'watch';
 
 export interface IconProps {
   name: IconName;
@@ -79,6 +92,8 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
   switch (name) {
     case 'home':
       return <Path {...stroke} d="M3 11l9-8 9 8M5 10v10h14V10" />;
+    case 'home-filled':
+      return <Path {...solid} d="M3 11.3L12 3l9 8.3-2 1.9V21H5v-7.8l-2-1.9z" />;
     case 'search':
       return (
         <>
@@ -112,6 +127,13 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
           <Path {...stroke} d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7" />
         </>
       );
+    case 'profile-filled':
+      return (
+        <>
+          <Circle {...solid} cx={12} cy={8} r={4} />
+          <Path {...solid} d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7" />
+        </>
+      );
     case 'person-add':
       return (
         <>
@@ -119,6 +141,15 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
           <Path {...stroke} d="M2 21c0-3.9 3.1-7 7-7 1.6 0 3 .5 4.2 1.4" />
           <Line {...stroke} x1={19} y1={8} x2={19} y2={14} />
           <Line {...stroke} x1={16} y1={11} x2={22} y2={11} />
+        </>
+      );
+    case 'users':
+      return (
+        <>
+          <Circle {...stroke} cx={9} cy={8} r={3.2} />
+          <Path {...stroke} d="M3 20c0-3.4 2.7-6 6-6s6 2.6 6 6" />
+          <Circle {...stroke} cx={17} cy={9} r={2.6} />
+          <Path {...stroke} d="M14.8 15c2.9.2 5.2 2.5 5.2 5" />
         </>
       );
     case 'bell':
@@ -187,19 +218,9 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
         </>
       );
     case 'heart':
-      return (
-        <Path
-          {...stroke}
-          d="M12 20s-7-4.4-9.2-8.4C1.3 8.9 2.8 6 5.7 6c1.9 0 3.1 1.1 3.8 2 .7-.9 1.9-2 3.8-2 2.9 0 4.4 2.9 2.9 5.6C19 15.6 12 20 12 20z"
-        />
-      );
+      return <Path {...stroke} d={HEART_PATH} />;
     case 'heart-filled':
-      return (
-        <Path
-          {...solid}
-          d="M12 20s-7-4.4-9.2-8.4C1.3 8.9 2.8 6 5.7 6c1.9 0 3.1 1.1 3.8 2 .7-.9 1.9-2 3.8-2 2.9 0 4.4 2.9 2.9 5.6C19 15.6 12 20 12 20z"
-        />
-      );
+      return <Path {...solid} d={HEART_PATH} />;
     case 'comment':
       return <Path {...stroke} d="M4 5h16v11H9l-4 3v-3H4V5z" />;
     case 'bookmark':
@@ -233,6 +254,29 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
       );
     case 'check':
       return <Polyline {...stroke} points="5,12.5 10,17.5 19,7" />;
+    case 'clock':
+      return (
+        <>
+          <Circle {...stroke} cx={12} cy={12} r={9} />
+          <Path {...stroke} d="M12 7v5l3 2" />
+        </>
+      );
+    case 'bar-chart':
+      return (
+        <>
+          <Line {...stroke} x1={7} y1={18} x2={7} y2={12} />
+          <Line {...stroke} x1={12} y1={18} x2={12} y2={7} />
+          <Line {...stroke} x1={17} y1={18} x2={17} y2={10} />
+        </>
+      );
+    case 'log-out':
+      return (
+        <>
+          <Path {...stroke} d="M9 5H5v14h4" />
+          <Path {...stroke} d="M14 8l4 4-4 4" />
+          <Line {...stroke} x1={18} y1={12} x2={9} y2={12} />
+        </>
+      );
     case 'filter':
       return (
         <>
@@ -292,12 +336,36 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
           <Circle {...stroke} cx={12} cy={13} r={3.2} />
         </>
       );
+    case 'image':
+      return (
+        <>
+          <Rect {...stroke} x={4} y={5} width={16} height={14} rx={2} />
+          <Circle {...stroke} cx={9} cy={10} r={1.6} />
+          <Path {...stroke} d="M5.5 17l4.5-4 3 3 2-2 3.5 3" />
+        </>
+      );
+    case 'globe':
+      return (
+        <>
+          <Circle {...stroke} cx={12} cy={12} r={9} />
+          <Path {...stroke} d="M3.5 12h17" />
+          <Path {...stroke} d="M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9" />
+          <Path {...stroke} d="M12 3c-2.4 2.5-3.7 5.5-3.7 9s1.3 6.5 3.7 9" />
+        </>
+      );
     case 'map':
       return (
         <>
           <Polygon {...stroke} points="3,6 9,4 15,6 21,4 21,18 15,20 9,18 3,20" />
           <Line {...stroke} x1={9} y1={4} x2={9} y2={18} />
           <Line {...stroke} x1={15} y1={6} x2={15} y2={20} />
+        </>
+      );
+    case 'pin':
+      return (
+        <>
+          <Path {...stroke} d="M12 21s7-6.1 7-12a7 7 0 10-14 0c0 5.9 7 12 7 12z" />
+          <Circle {...stroke} cx={12} cy={9} r={2.5} />
         </>
       );
     case 'movie':
@@ -348,6 +416,14 @@ function glyph(name: IconName, color: string, sw: number): React.JSX.Element {
         <>
           <Rect {...stroke} x={4} y={5} width={16} height={16} rx={2} />
           <Path {...stroke} d="M4 9h16M8 3v4M16 3v4" />
+        </>
+      );
+    case 'watch':
+      return (
+        <>
+          <Path {...stroke} d="M9 3h6l1 4H8l1-4zM8 17h8l-1 4H9l-1-4z" />
+          <Circle {...stroke} cx={12} cy={12} r={5} />
+          <Path {...stroke} d="M12 9v3l2 1.5" />
         </>
       );
     default:

@@ -1,4 +1,4 @@
-// Phase 7 mobile RNTL coverage (P7o–v). Hub tabs + editorial rail (P7p), collage
+// Phase 7 mobile RNTL coverage (P7o–v). Personal Lists tab layout, collage
 // fallback (P7o), create + up/down reorder (P7q), List Detail header/items + Make
 // My Version + save-each (P7r), List·Map enable/disable gating + pin tap (P7s/t),
 // feed list-card "View list" routing (P7u). react-native-maps is mocked in
@@ -10,12 +10,15 @@ import type {
   ListsHubResponse,
   MakeMyVersionResponse,
   PostDetail,
+  Profile,
+  ProfileView,
   PublicProfile,
   RankingDetail,
   RankingSummary,
 } from '@legible/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as ImagePicker from 'expo-image-picker';
 import type { ReactNode } from 'react';
 
 import ListsTab from '../../app/(tabs)/lists';
@@ -24,6 +27,8 @@ import NewRankingScreen from '../../app/lists/new';
 import { savePost } from '../api/engagement';
 import { fetchPost } from '../api/feed';
 import { searchItems } from '../api/items';
+import { uploadImageAsset } from '../api/media';
+import { fetchProfileView } from '../api/profile';
 import { createRanking, getListsHub, getRanking, makeMyVersion } from '../api/rankings';
 import type { SessionState } from '../auth/SessionProvider';
 import { useSession } from '../auth/useSession';
@@ -47,7 +52,8 @@ jest.mock('../api/rankings', () => ({
   addRankingItems: jest.fn(),
 }));
 jest.mock('../api/feed', () => ({ fetchPost: jest.fn() }));
-jest.mock('../api/items', () => ({ searchItems: jest.fn(), createCustomItem: jest.fn() }));
+jest.mock('../api/items', () => ({ searchItems: jest.fn() }));
+jest.mock('../api/profile', () => ({ fetchProfileView: jest.fn() }));
 jest.mock('../api/engagement', () => ({
   savePost: jest.fn(),
   unsave: jest.fn(),
@@ -58,6 +64,7 @@ jest.mock('../api/engagement', () => ({
   unreactToComment: jest.fn(),
 }));
 jest.mock('../api/media', () => ({ uploadImageAsset: jest.fn() }));
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 
 const mockedUseSession = useSession as jest.MockedFunction<typeof useSession>;
 const mockedGetHub = getListsHub as jest.MockedFunction<typeof getListsHub>;
@@ -65,8 +72,13 @@ const mockedGetRanking = getRanking as jest.MockedFunction<typeof getRanking>;
 const mockedCreate = createRanking as jest.MockedFunction<typeof createRanking>;
 const mockedMakeMyVersion = makeMyVersion as jest.MockedFunction<typeof makeMyVersion>;
 const mockedFetchPost = fetchPost as jest.MockedFunction<typeof fetchPost>;
-const mockedSearchItems = searchItems as jest.MockedFunction<typeof searchItems>;
+const mockedFetchProfileView = fetchProfileView as jest.MockedFunction<typeof fetchProfileView>;
 const mockedSavePost = savePost as jest.MockedFunction<typeof savePost>;
+const mockedSearchItems = searchItems as jest.MockedFunction<typeof searchItems>;
+const mockedUploadImageAsset = uploadImageAsset as jest.MockedFunction<typeof uploadImageAsset>;
+const mockedLaunchImageLibrary = ImagePicker.launchImageLibraryAsync as jest.MockedFunction<
+  typeof ImagePicker.launchImageLibraryAsync
+>;
 
 const creator: PublicProfile = {
   id: 'u1',
@@ -81,8 +93,37 @@ const summary: RankingSummary = {
   title: 'Top NYC Date Spots',
   creator,
   previewItems: [{ id: 'i1', title: 'Lucali' }],
+  itemCount: 1,
   visibility: 'public',
   counts: { saves: 5, comments: 2, shares: 0 },
+};
+
+const viewerProfile: Profile = {
+  id: 'u1',
+  username: 'jake',
+  display_name: 'Jake',
+  bio: null,
+  avatar_url: null,
+  location_label: null,
+  default_visibility: 'friends',
+  is_creator: true,
+  created_at: '2026-05-31T00:00:00.000Z',
+  updated_at: '2026-05-31T00:00:00.000Z',
+};
+
+const profileView: ProfileView = {
+  id: 'u1',
+  username: 'jake',
+  displayName: 'Jake',
+  isCreator: true,
+  isOwnProfile: true,
+  counts: { ratings: 3, reviews: 0, lists: 1, followers: 0, following: 2, friends: 1 },
+  tasteTags: [],
+  top5: [],
+  topGenres: [],
+  featuredLists: [summary],
+  lists: [summary],
+  accolades: [],
 };
 
 const hubResponse: ListsHubResponse = {
@@ -131,27 +172,39 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockedUseSession.mockReturnValue({
     session: { access_token: 'tok' } as unknown as NonNullable<SessionState['session']>,
-    profile: null,
+    profile: viewerProfile,
     loading: false,
     refreshProfile: jest.fn(async () => {}),
   });
   mockedGetHub.mockResolvedValue(hubResponse);
+  mockedFetchProfileView.mockResolvedValue(profileView);
   mockedGetRanking.mockResolvedValue(detailWithGeo(2));
   mockedFetchPost.mockResolvedValue({ comments: [] } as unknown as PostDetail);
   mockedMakeMyVersion.mockResolvedValue({ rankingId: 'clone1' } as MakeMyVersionResponse);
   mockedCreate.mockResolvedValue({ rankingId: 'new1' });
+  mockedSearchItems.mockResolvedValue([]);
+  mockedUploadImageAsset.mockResolvedValue({ id: 'cover-1' } as Awaited<
+    ReturnType<typeof uploadImageAsset>
+  >);
+  mockedLaunchImageLibrary.mockResolvedValue({ canceled: true, assets: null });
   mockedSavePost.mockResolvedValue({ created: true });
 });
 
-describe('Lists Hub (P7p / H5+H7)', () => {
-  it('renders exactly the four tabs + the editorial Featured-by-Legible rail', async () => {
-    const { getByTestId } = render(withQuery(<ListsTab />));
-    for (const key of ['featured', 'following', 'trending', 'friends']) {
-      expect(getByTestId(`hub-tab-${key}`)).toBeTruthy();
-    }
-    expect(mockedGetHub).toHaveBeenCalledWith('tok', 'featured');
-    // the editorial rail renders once the hub query resolves
-    await waitFor(() => expect(getByTestId('hub-featured-rail')).toBeTruthy());
+describe('Lists tab', () => {
+  it('renders the two-tab personal lists layout with search and icon-only create', async () => {
+    const { getByTestId, getByText, queryByText } = render(withQuery(<ListsTab />));
+    expect(getByText('Your lists, all in one place.')).toBeTruthy();
+    expect(getByTestId('lists-create')).toBeTruthy();
+    expect(queryByText('Create')).toBeNull();
+    expect(getByTestId('lists-tab-my')).toBeTruthy();
+    expect(getByTestId('lists-tab-saved')).toBeTruthy();
+    expect(getByTestId('lists-search')).toBeTruthy();
+    expect(getByTestId('lists-filter')).toBeTruthy();
+
+    await waitFor(() => expect(getByTestId('list-card-rk1')).toBeTruthy());
+    expect(getByText('1 item')).toBeTruthy();
+    expect(getByText('Public')).toBeTruthy();
+    expect(mockedFetchProfileView).toHaveBeenCalledWith('tok', 'jake');
   });
 });
 
@@ -167,33 +220,60 @@ describe('CollageCover fallback (P7o / H6)', () => {
   });
 });
 
-describe('Create + up/down reorder (P7q / H1+H2)', () => {
-  it('adds items via search, reorders, and publishes the new order', async () => {
-    const items: ItemSearchResult[] = [
+describe('Create List screen (P7q / H1)', () => {
+  it('uses dropdown categories, cover upload, and item search before publishing', async () => {
+    const searchableItems: ItemSearchResult[] = [
       { id: 'i1', category: 'movie', title: 'Item One' },
-      { id: 'i2', category: 'movie', title: 'Item Two' },
+      { id: 'i2', category: 'book', title: 'Item Two', subtitle: 'A useful book' },
     ];
-    mockedSearchItems.mockResolvedValue(items);
+    mockedSearchItems.mockResolvedValue(searchableItems);
+    mockedLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [
+        {
+          uri: 'file:///cover.jpg',
+          mimeType: 'image/jpeg',
+          fileSize: 1234,
+          width: 800,
+          height: 600,
+          fileName: 'cover.jpg',
+        },
+      ],
+    });
 
-    const { getByTestId } = render(withQuery(<NewRankingScreen />));
+    const { getByTestId, getByText } = render(withQuery(<NewRankingScreen />));
+
+    expect(getByTestId('create-list-header-title')).toBeTruthy();
+    expect(getByTestId('create-list-keyboard-avoider')).toBeTruthy();
+    expect(getByTestId('create-list-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+    expect(getByText('Create your list')).toBeTruthy();
+    expect(getByText('Add items now, or add more after creating your list.')).toBeTruthy();
+
     fireEvent.changeText(getByTestId('ranking-title'), 'My List');
+    fireEvent.press(getByTestId('ranking-category-field'));
+    expect(getByTestId('ranking-category-dropdown')).toBeTruthy();
+    fireEvent.press(getByTestId('category-movie'));
+    fireEvent.changeText(getByTestId('ranking-description'), 'A list worth keeping.');
+    fireEvent.press(getByTestId('ranking-cover-photo'));
+    await waitFor(() => expect(mockedUploadImageAsset).toHaveBeenCalled());
+    expect(getByTestId('ranking-cover-preview')).toBeTruthy();
 
     fireEvent.changeText(getByTestId('ranking-item-search'), 'item');
     await waitFor(() => expect(getByTestId('add-item-i1')).toBeTruthy());
     fireEvent.press(getByTestId('add-item-i1'));
-
     fireEvent.changeText(getByTestId('ranking-item-search'), 'item');
     await waitFor(() => expect(getByTestId('add-item-i2')).toBeTruthy());
     fireEvent.press(getByTestId('add-item-i2'));
-
-    // order is [i1, i2]; move i2 up -> [i2, i1]
     fireEvent.press(getByTestId('editor-up-i2'));
     fireEvent.press(getByTestId('ranking-publish'));
 
     await waitFor(() => expect(mockedCreate).toHaveBeenCalled());
     expect(mockedCreate).toHaveBeenCalledWith('tok', {
       title: 'My List',
+      description: 'A list worth keeping.',
+      category: 'movie',
       visibility: 'public',
+      coverMediaAssetId: 'cover-1',
       items: [{ itemId: 'i2' }, { itemId: 'i1' }],
     });
   });
@@ -247,8 +327,8 @@ describe('List·Map gating (P7s/P7t / H8+H9)', () => {
 });
 
 describe('Feed list-card → List Detail (P7u)', () => {
-  it('routes the "View list" action to the real list detail', () => {
-    const feedItem = {
+  function rankingFeedItem(): FeedItem {
+    return {
       id: 'ae9',
       type: 'ranking',
       actor: { id: 'u1', username: 'jake', displayName: 'Jake', isCreator: false },
@@ -258,10 +338,12 @@ describe('Feed list-card → List Detail (P7u)', () => {
       counts: { likes: 0, comments: 0, saves: 0 },
       viewerState: { liked: false, saved: false, commented: false },
     } as unknown as FeedItem;
+  }
 
+  it('routes the "View list" action to the real list detail', () => {
     const { getByTestId } = render(
       <FeedCard
-        item={feedItem}
+        item={rankingFeedItem()}
         onOpen={jest.fn()}
         onToggleLike={jest.fn()}
         onToggleSave={jest.fn()}
@@ -271,5 +353,22 @@ describe('Feed list-card → List Detail (P7u)', () => {
     );
     fireEvent.press(getByTestId('view-list-ae9'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/lists/[id]', params: { id: 'rk9' } });
+  });
+
+  it('routes the whole ranking card to the real list detail', () => {
+    const onOpen = jest.fn();
+    const { getByTestId } = render(
+      <FeedCard
+        item={rankingFeedItem()}
+        onOpen={onOpen}
+        onToggleLike={jest.fn()}
+        onToggleSave={jest.fn()}
+        onRateItToo={jest.fn()}
+        showFypScore={false}
+      />,
+    );
+    fireEvent.press(getByTestId('open-ae9'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lists/[id]', params: { id: 'rk9' } });
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

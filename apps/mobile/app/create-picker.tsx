@@ -34,15 +34,16 @@ export default function CreatePickerScreen(): React.JSX.Element {
         itemTitle: item.title,
         itemCategory: item.category,
         itemSubtitle: item.subtitle,
+        itemImageUrl: item.imageUrl,
         startPhoto: mode === 'photo',
       }),
     );
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer safeTop>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton name="x" accessibilityLabel="Close" onPress={() => router.back()} />
+        <IconButton name="chevron-left" accessibilityLabel="Back" onPress={() => router.back()} />
         <Text
           style={{
             color: tokens.color.text,

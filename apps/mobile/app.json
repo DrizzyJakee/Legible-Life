@@ -5,15 +5,21 @@
     "scheme": "legiblelife-dev",
     "version": "0.0.1",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": false,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "TBD-replace-before-eas-build",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "icon": "./assets/icon.png"
     },
     "android": {
-      "package": "com.legiblelife.tbd"
+      "package": "com.legiblelife.tbd",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#F6F1EA"
+      }
     },
     "web": {
       "bundler": "metro"

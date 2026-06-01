@@ -7,7 +7,7 @@ import { useSession } from '../../src/auth/useSession';
 import { Bell } from '../../src/components/Bell';
 import { ROUTES, toHref } from '../../src/routes';
 import { TABS } from '../../src/tabs';
-import { FAB, Icon, Logo } from '../../src/ui';
+import { FAB, Icon, type IconName, Logo } from '../../src/ui';
 
 /**
  * Locked five-tab nav, re-skinned by the design refresh: line-icon tabs with the
@@ -23,7 +23,7 @@ function CenterFab({ onPress }: { onPress: () => void }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ marginTop: -6 }}>
-        <FAB testID="tab-fab" accessibilityLabel="Rate something" onPress={onPress} />
+        <FAB testID="tab-fab" accessibilityLabel="Rate something" onPress={onPress} size={50} />
       </View>
     </View>
   );
@@ -55,20 +55,30 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: tokens.color.textMuted,
         tabBarLabelStyle: {
           fontFamily: tokens.fontFamily.medium,
-          fontSize: tokens.fontSize.xs,
+          fontSize: 11,
         },
         tabBarStyle: {
           backgroundColor: tokens.color.surface,
-          borderTopColor: tokens.color.border,
+          borderTopWidth: 0,
+          borderTopLeftRadius: tokens.radius.xl,
+          borderTopRightRadius: tokens.radius.xl,
           height: 60 + insets.bottom,
-          paddingTop: 8,
-          paddingBottom: Math.max(insets.bottom, 8),
+          paddingTop: 7,
+          paddingBottom: Math.max(insets.bottom, 7),
+          position: 'absolute',
+          left: 8,
+          right: 8,
+          bottom: 0,
+          ...tokens.elevation.sheet,
         },
       }}
     >
       {TABS.map((tab) => {
         const isHome = tab.route === 'home';
+        const isSearch = tab.route === 'search';
         const isPlus = tab.route === 'plus';
+        const isLists = tab.route === 'lists';
+        const isProfile = tab.route === 'profile';
         return (
           <Tabs.Screen
             key={tab.route}
@@ -76,12 +86,28 @@ export default function TabsLayout() {
             options={{
               title: tab.label,
               tabBarLabel: tab.label,
-              tabBarIcon: ({ color }) => <Icon name={tab.icon} size={24} color={color} />,
+              tabBarIcon: ({ color, focused }) => {
+                const iconName: IconName =
+                  focused && tab.icon === 'home'
+                    ? 'home-filled'
+                    : focused && tab.icon === 'profile'
+                      ? 'profile-filled'
+                      : tab.icon;
+                return <Icon name={iconName} size={24} color={color} />;
+              },
               ...(isHome
-                ? { headerTitle: () => <Logo size={22} />, headerTitleAlign: 'left' as const }
+                ? {
+                    headerShown: false,
+                    headerTitle: () => <Logo size={22} />,
+                    headerTitleAlign: 'left' as const,
+                  }
                 : {}),
+              ...(isSearch ? { headerShown: false } : {}),
+              ...(isLists ? { headerShown: false } : {}),
+              ...(isProfile ? { headerShown: false } : {}),
               ...(isPlus
                 ? {
+                    headerShown: false,
                     tabBarButton: (props) => (
                       <CenterFab onPress={() => props.onPress?.(undefined as never)} />
                     ),
@@ -91,6 +117,8 @@ export default function TabsLayout() {
           />
         );
       })}
+      <Tabs.Screen name="profile-network" options={{ href: null, headerShown: false }} />
+      <Tabs.Screen name="ratings" options={{ href: null, headerShown: false }} />
     </Tabs>
   );
 }

@@ -64,37 +64,22 @@ beforeEach(() => {
 });
 
 describe('rate-compose entry from + (P5p)', () => {
+  it('renders the Create landing page with the two visible actions', () => {
+    const { getByText, queryByTestId } = render(withQuery(<PlusTab />));
+    expect(getByText('What would you like to do?')).toBeTruthy();
+    expect(getByText('Rate')).toBeTruthy();
+    expect(getByText('List')).toBeTruthy();
+    expect(queryByTestId('create-hero-still-life')).toBeNull();
+    expect(queryByTestId('create-photo-option')).toBeNull();
+    expect(queryByTestId('item-search-input')).toBeNull();
+  });
+
   it('opens the rate picker from the Rate Something option', () => {
     const { getByTestId } = render(withQuery(<PlusTab />));
     fireEvent.press(getByTestId('create-rate-option'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/create-picker',
       params: { mode: 'rate' },
-    });
-  });
-
-  it('opens the photo picker from the Add a Photo Memory option', () => {
-    const { getByTestId } = render(withQuery(<PlusTab />));
-    fireEvent.press(getByTestId('create-photo-option'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/create-picker',
-      params: { mode: 'photo' },
-    });
-  });
-
-  it('searches items and opens the rate screen with the item pre-filled', async () => {
-    const { getByTestId } = render(withQuery(<PlusTab />));
-    fireEvent.changeText(getByTestId('item-search-input'), 'dune');
-    await waitFor(() => expect(getByTestId('item-i1')).toBeTruthy());
-    fireEvent.press(getByTestId('item-i1'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/rate',
-      params: {
-        itemId: 'i1',
-        itemTitle: 'Dune: Part Two',
-        itemCategory: 'movie',
-        itemSubtitle: '2024 · Sci-Fi',
-      },
     });
   });
 
@@ -153,11 +138,11 @@ describe('rate screen (P5p / P5q + continuous-rating-scale + rating-precise-entr
     const { getByTestId, getByText, queryByText } = render(withQuery(<RateScreen />));
     // P5q — the item passed via "rate it too" / search is pre-filled.
     expect(getByText('Dune: Part Two')).toBeTruthy();
-    expect(getByTestId('rate-experience-kind').props.children).toBe('Movie · 2024 · Sci-Fi');
+    expect(getByTestId('rate-experience-kind').props.children).toBe('2024 • Film • Sci-Fi');
     expect(queryByText('Show')).toBeNull();
 
     // Opens with no rating set (empty field) and Publish disabled (a press is a no-op).
-    expect(getByTestId('rate-readout').props.children).toBe('Drag or type to rate');
+    expect(getByTestId('rate-readout').props.children).toBe('/ 5.00');
     expect(getByTestId('rate-rating-input').props.value).toBe('');
     fireEvent.press(getByTestId('rate-publish'));
     expect(mockedCreateRating).not.toHaveBeenCalled();
@@ -166,8 +151,8 @@ describe('rate screen (P5p / P5q + continuous-rating-scale + rating-precise-entr
     const stars = getByTestId('rate-stars-stars');
     fireEvent(stars, 'layout', { nativeEvent: { layout: { width: 250 } } });
     fireEvent(stars, 'responderGrant', { nativeEvent: { pageX: 235 } }); // 235/250*5 = 4.7
-    expect(getByTestId('rate-rating-input').props.value).toBe('4.7');
-    expect(getByTestId('rate-readout').props.children).toBe('/ 5');
+    expect(getByTestId('rate-rating-input').props.value).toBe('4.70');
+    expect(getByTestId('rate-readout').props.children).toBe('/ 5.00');
 
     fireEvent.changeText(getByTestId('review-input'), 'Loved it');
     fireEvent.press(getByTestId('rate-publish'));
@@ -192,13 +177,40 @@ describe('rate screen (P5p / P5q + continuous-rating-scale + rating-precise-entr
     const { getByTestId } = render(withQuery(<RateScreen />));
 
     fireEvent.changeText(getByTestId('rate-rating-input'), '4.82');
-    expect(getByTestId('rate-readout').props.children).toBe('/ 5');
+    expect(getByTestId('rate-readout').props.children).toBe('/ 5.00');
     fireEvent.press(getByTestId('rate-publish'));
     await waitFor(() =>
       expect(mockedCreateRating).toHaveBeenCalledWith('tok', {
         itemId: 'i1',
         ratingValue: 4.82,
         visibility: 'friends',
+      }),
+    );
+  });
+
+  it('RSP1/RSP4/RSP5 — slider drag is precise and the audience selector uses private copy', async () => {
+    mockParams.mockReturnValue({
+      itemId: 'i1',
+      itemTitle: 'Dune: Part Two',
+      itemCategory: 'movie',
+      itemSubtitle: '2024 · Sci-Fi',
+    });
+    const { getByTestId, getByText } = render(withQuery(<RateScreen />));
+
+    expect(getByText('Only me')).toBeTruthy();
+
+    const slider = getByTestId('rate-slider-track');
+    fireEvent(slider, 'layout', { nativeEvent: { layout: { width: 250 } } });
+    fireEvent(slider, 'responderGrant', { nativeEvent: { pageX: 142.5 } });
+    expect(getByTestId('rate-rating-input').props.value).toBe('2.85');
+
+    fireEvent.press(getByTestId('visibility-private'));
+    fireEvent.press(getByTestId('rate-publish'));
+    await waitFor(() =>
+      expect(mockedCreateRating).toHaveBeenCalledWith('tok', {
+        itemId: 'i1',
+        ratingValue: 2.85,
+        visibility: 'private',
       }),
     );
   });
@@ -224,7 +236,7 @@ describe('rate screen (P5p / P5q + continuous-rating-scale + rating-precise-entr
 
     mockedCreateRating.mockClear();
     fireEvent.changeText(input, ''); // cleared → unset → disabled
-    expect(getByTestId('rate-readout').props.children).toBe('Drag or type to rate');
+    expect(getByTestId('rate-readout').props.children).toBe('/ 5.00');
     fireEvent.press(getByTestId('rate-publish'));
     expect(mockedCreateRating).not.toHaveBeenCalled();
   });

@@ -1,6 +1,7 @@
 // Render tests for the design-system primitives (design-refresh U3–U5). Grows
 // as each primitive lands. react-native-svg is mocked (jest.setup.ts) so the
-// SVG glyphs mount as Views — the root <Svg> gets testID "Svg".
+// SVG glyphs mount as Views — the root <Svg> gets testID "Svg". Brand assets
+// render as image-backed components with explicit test IDs.
 
 import { fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
@@ -31,10 +32,12 @@ import { formatRating, ratingFromX } from '../ui/StarRating';
 
 const ALL_ICONS: IconName[] = [
   'home',
+  'home-filled',
   'search',
   'plus',
   'lists',
   'profile',
+  'profile-filled',
   'bell',
   'share',
   'settings',
@@ -53,8 +56,12 @@ const ALL_ICONS: IconName[] = [
   'star-filled',
   'star-half',
   'check',
+  'clock',
+  'bar-chart',
+  'log-out',
   'person',
   'person-add',
+  'users',
   'filter',
   'eye',
   'eye-off',
@@ -62,7 +69,10 @@ const ALL_ICONS: IconName[] = [
   'mail',
   'at',
   'camera',
+  'image',
+  'globe',
   'map',
+  'pin',
   'movie',
   'tv',
   'album',
@@ -70,9 +80,13 @@ const ALL_ICONS: IconName[] = [
   'restaurant',
   'bar',
   'event',
+  'watch',
 ];
 
 describe('Icon', () => {
+  const HEART_PATH =
+    'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
+
   it('renders every IconName without throwing', () => {
     for (const name of ALL_ICONS) {
       const { getByTestId, unmount } = render(<Icon name={name} />);
@@ -85,22 +99,44 @@ describe('Icon', () => {
     const { getByTestId } = render(<Icon name="heart" size={32} color="#123456" />);
     expect(getByTestId('Svg').props.width).toBe(32);
   });
+
+  it('uses the standard heart shape for outline and filled states', () => {
+    const outline = render(<Icon name="heart" />);
+    expect(outline.getByTestId('Path').props.d).toBe(HEART_PATH);
+    outline.unmount();
+
+    const filled = render(<Icon name="heart-filled" />);
+    expect(filled.getByTestId('Path').props.d).toBe(HEART_PATH);
+  });
 });
 
 describe('Logo', () => {
   it('renders the two-tone wordmark with an accessible name', () => {
-    const { getByLabelText } = render(<Logo />);
+    const { getByLabelText, getByTestId } = render(<Logo />);
     expect(getByLabelText('Legible Life')).toBeTruthy();
+    expect(getByTestId('brand-logo-wordmark').props.style).toMatchObject({
+      width: 120,
+      height: 32,
+    });
   });
 
   it('renders the mark alone', () => {
     const { getByTestId } = render(<Logo variant="mark" />);
-    expect(getByTestId('Svg')).toBeTruthy();
+    expect(getByTestId('brand-logo-mark').props.style).toMatchObject({
+      height: 32,
+    });
   });
 
   it('renders the stacked lockup', () => {
-    const { getByLabelText } = render(<Logo variant="stacked" />);
+    const { getByLabelText, getByTestId } = render(<Logo variant="stacked" />);
     expect(getByLabelText('Legible Life')).toBeTruthy();
+    expect(getByTestId('brand-logo-stacked')).toBeTruthy();
+    expect(getByTestId('brand-logo-dot')).toBeTruthy();
+  });
+
+  it('can hide the stacked dot motif for landing lockups', () => {
+    const { queryByTestId } = render(<Logo variant="stacked" showDot={false} />);
+    expect(queryByTestId('brand-logo-dot')).toBeNull();
   });
 });
 
@@ -187,10 +223,20 @@ describe('StarRating', () => {
     expect(getAllByTestId('Svg')).toHaveLength(10);
   });
 
-  it('CR6 — renders a fractional value as partial fill, not a half-step snap', () => {
+  it('CR6/RSP2 — renders a fractional value as per-star partial fill, not a half-step snap', () => {
     const { getByTestId } = render(<StarRating value={4.7} testID="stars" />);
-    // 4.7 / 5 = 94% fill width (not 90% for a 4.5 snap, not 100%).
-    expect(getByTestId('stars-fill').props.style.width).toBe('94%');
+    expect(getByTestId('stars-fill-0').props.style.width).toBe('100%');
+    expect(getByTestId('stars-fill-3').props.style.width).toBe('100%');
+    expect(getByTestId('stars-fill-4').props.style.width).toBe('70%');
+  });
+
+  it('RSP2 — a 2.85 rating does not visually fill the fourth star', () => {
+    const { getByTestId } = render(<StarRating value={2.85} testID="stars" />);
+    expect(getByTestId('stars-fill-0').props.style.width).toBe('100%');
+    expect(getByTestId('stars-fill-1').props.style.width).toBe('100%');
+    expect(getByTestId('stars-fill-2').props.style.width).toBe('85%');
+    expect(getByTestId('stars-fill-3').props.style.width).toBe('0%');
+    expect(getByTestId('stars-fill-4').props.style.width).toBe('0%');
   });
 
   it('CR7 — shows the one-decimal numeric value when showValue is set', () => {

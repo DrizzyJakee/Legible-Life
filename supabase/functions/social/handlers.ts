@@ -105,11 +105,45 @@ export async function handleUnfollow(ctx: SocialContext, userId: string): Promis
   return noContent();
 }
 
+/** DELETE /followers/:userId — remove a follower from the caller's audience. */
+export async function handleRemoveFollower(ctx: SocialContext, userId: string): Promise<Response> {
+  const user = ctx.user;
+  if (!user) return fail(401, 'Authentication required.');
+  if (!UUID_RE.test(userId)) return fail(400, 'Invalid user id.');
+  if (userId === user.id) return fail(400, 'You cannot remove yourself as a follower.');
+  await ctx.db.removeFollower(user.id, userId);
+  return noContent();
+}
+
+/** GET /profiles/:username/followers */
+export async function handleListProfileFollowers(
+  ctx: SocialContext,
+  username: string,
+): Promise<Response> {
+  const user = ctx.user;
+  if (!user) return fail(401, 'Authentication required.');
+  const profile = await ctx.db.getProfileByUsername(username);
+  if (!profile) return fail(404, 'Profile not found.');
+  return json(await ctx.db.listFollowers(profile.id, user.id), 200);
+}
+
+/** GET /profiles/:username/following */
+export async function handleListProfileFollowing(
+  ctx: SocialContext,
+  username: string,
+): Promise<Response> {
+  const user = ctx.user;
+  if (!user) return fail(401, 'Authentication required.');
+  const profile = await ctx.db.getProfileByUsername(username);
+  if (!profile) return fail(404, 'Profile not found.');
+  return json(await ctx.db.listFollowing(profile.id, user.id), 200);
+}
+
 /** GET /following */
 export async function handleListFollowing(ctx: SocialContext): Promise<Response> {
   const user = ctx.user;
   if (!user) return fail(401, 'Authentication required.');
-  return json(await ctx.db.listFollowing(user.id), 200);
+  return json(await ctx.db.listFollowing(user.id, user.id), 200);
 }
 
 // --- suggestions -----------------------------------------------------------

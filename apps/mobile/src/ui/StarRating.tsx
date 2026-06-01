@@ -1,12 +1,13 @@
 // Star row primitive (design-refresh U5 + features continuous-rating-scale /
-// rating-precise-entry): renders `value` (0..max) as PARTIAL-FILL stars — a
-// width-clipped row of filled stars over a base row of empty stars — so 4.82 reads
-// as ~96% fill, not a half-step snap. Read-only display by default; pass `showValue`
-// to show the number beside the stars (via `formatRating`: ≥1 decimal, a 2nd only
-// when non-zero); pass `onRate` to make it a drag/tap input that reports the nearest
-// 0.1. Drag math reads ABSOLUTE `pageX` minus the row's measured window-left, so the
-// value tracks the finger across the whole row (RN reports `locationX` relative to
-// the star glyph under the finger, which made a slow drag undershoot).
+// rating-precise-entry): renders `value` (0..max) as PARTIAL-FILL stars using
+// per-star clipped fills over a base row of empty stars, so 4.82 reads as four
+// full stars plus most of the fifth, not a half-step snap. Read-only display by
+// default; pass `showValue` to show the number beside the stars (via
+// `formatRating`: >=1 decimal, a 2nd only when non-zero); pass `onRate` to make it
+// a drag/tap input that reports the nearest 0.1. Drag math reads ABSOLUTE `pageX`
+// minus the row's measured window-left, so the value tracks the finger across the
+// whole row (RN reports `locationX` relative to the star glyph under the finger,
+// which made a slow drag undershoot).
 
 import { tokens } from '@legible/ui';
 import { useRef } from 'react';
@@ -21,6 +22,10 @@ import {
 import { Icon } from './Icon';
 
 const STEP = 0.1;
+
+function isTestRuntime(): boolean {
+  return typeof process !== 'undefined' && process.env.NODE_ENV === 'test';
+}
 
 /** Round to the nearest 0.1, clamped to [0, max]. Float-safe (tenths aren't exact). */
 function roundToTenth(n: number, max: number): number {
@@ -54,6 +59,8 @@ export interface StarRatingProps {
   max?: number;
   size?: number;
   color?: string;
+  emptyColor?: string;
+  emptyFilled?: boolean;
   /** When given, the row is a drag/tap input that reports the nearest-0.1 value. */
   onRate?: (value: number) => void;
   /** Show the formatted value beside the stars (`formatRating`: ≥1 decimal, a 2nd only when non-zero, e.g. "4.82"). */
@@ -66,15 +73,15 @@ export function StarRating({
   max = 5,
   size = 18,
   color,
+  emptyColor,
+  emptyFilled = false,
   onRate,
   showValue,
   testID,
 }: StarRatingProps): React.JSX.Element {
   const tint = color ?? tokens.color.accent;
+  const emptyTint = emptyColor ?? tint;
   const clamped = Math.min(Math.max(value, 0), max);
-  // Round to 2dp so float error (e.g. 4.7/5*100 = 94.00000000000001) doesn't leak
-  // into the width string; 0.1 steps over a 0–5 scale land on clean values.
-  const fillPct = Number(((clamped / max) * 100).toFixed(2));
   const display = formatRating(clamped);
   const widthRef = useRef(0);
   const leftRef = useRef(0);
@@ -83,25 +90,33 @@ export function StarRating({
 
   // Cache the row's window-left so drag math can use absolute `pageX`. `measureInWindow`
   // is a native method (absent under jest) — guard it; tests drive `pageX` with left 0.
-  function measureRow(): void {
+  function measureRow(onMeasured?: () => void): void {
     const node = viewRef.current;
     if (node && typeof node.measureInWindow === 'function') {
-      node.measureInWindow((x) => {
+      let didMeasure = false;
+      node.measureInWindow((x, _y, width) => {
+        didMeasure = true;
         leftRef.current = x;
+        if (width > 0) widthRef.current = width;
+        onMeasured?.();
       });
+      if (!didMeasure && isTestRuntime()) onMeasured?.();
+      return;
     }
+    onMeasured?.();
   }
-  function rateAt(evt: GestureResponderEvent): void {
+  function rateAtPageX(pageX: number): void {
     if (!onRate) return;
-    onRate(ratingFromX(evt.nativeEvent.pageX - leftRef.current, widthRef.current, max));
+    onRate(ratingFromX(pageX - leftRef.current, widthRef.current, max));
   }
   function adjust(delta: number): void {
     if (!onRate) return;
     onRate(roundToTenth(clamped + delta, max));
   }
 
-  // Base (empty) row in normal flow; the filled row is overlaid and clipped to a
-  // width proportional to the value, so any 0.1 step renders as a partial star.
+  // Base empty stars stay in normal flow; each filled star is clipped inside its
+  // own fixed-size wrapper so fractional values cannot visually spill into later
+  // stars.
   const starStack = (
     <View
       ref={viewRef}
@@ -139,36 +154,45 @@ export function StarRating({
       onResponderGrant={
         onRate
           ? (evt: GestureResponderEvent) => {
-              measureRow(); // refresh window-left in case the sheet repositioned
-              rateAt(evt);
+              const pageX = evt.nativeEvent.pageX;
+              // Refresh first, then update. Calling `rateAt` immediately used stale
+              // left measurements after sheet/scroll repositioning.
+              measureRow(() => rateAtPageX(pageX));
             }
           : undefined
       }
-      onResponderMove={onRate ? rateAt : undefined}
+      onResponderMove={
+        onRate ? (evt: GestureResponderEvent) => rateAtPageX(evt.nativeEvent.pageX) : undefined
+      }
       style={{ alignSelf: 'flex-start' }}
     >
       <View style={{ flexDirection: 'row', gap: 2 }}>
-        {positions.map((i) => (
-          <Icon key={i} name="star" size={size} color={tint} />
-        ))}
-      </View>
-      <View
-        testID={testID ? `${testID}-fill` : undefined}
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: `${fillPct}%`,
-          overflow: 'hidden',
-        }}
-      >
-        <View style={{ flexDirection: 'row', gap: 2 }}>
-          {positions.map((i) => (
-            <Icon key={i} name="star-filled" size={size} color={tint} />
-          ))}
-        </View>
+        {positions.map((i) => {
+          const fillPct = Number((Math.min(Math.max(clamped - i, 0), 1) * 100).toFixed(2));
+          return (
+            <View
+              key={i}
+              testID={testID ? `${testID}-star-${i}` : undefined}
+              style={{ width: size, height: size }}
+            >
+              <Icon name={emptyFilled ? 'star-filled' : 'star'} size={size} color={emptyTint} />
+              <View
+                testID={testID ? `${testID}-fill-${i}` : undefined}
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${fillPct}%`,
+                  overflow: 'hidden',
+                }}
+              >
+                <Icon name="star-filled" size={size} color={tint} />
+              </View>
+            </View>
+          );
+        })}
       </View>
     </View>
   );

@@ -14,68 +14,68 @@
 export const tokens = {
   color: {
     // --- stable app token keys, remapped to the final brand palette ---
-    background: '#F7F2EB',
+    background: '#F6F1EA',
     surface: '#FFFBF5',
     surfaceMuted: '#D9D4CC',
-    text: '#1F1F1F',
-    textMuted: '#A9A39A',
-    accent: '#E07A5F',
+    text: '#1E1E1E',
+    textMuted: '#ADA8A1',
+    accent: '#E1644A',
     accentDark: '#B85C45',
     border: '#D9D4CC',
     gold: '#B88A3A',
 
     // --- design-refresh additions ---
     /** White/near-white for content on accent or dark surfaces (replaces inline '#fff'). */
-    onAccent: '#F7F2EB',
+    onAccent: '#F6F1EA',
     /** Accent at ~12% over the cream surface — selected chips / soft highlights. */
     accentSoft: '#F4DED6',
     /** Dark scrim for image overlays (the +N photo overlay, hero gradients). */
-    scrim: 'rgba(31,31,31,0.5)',
+    scrim: 'rgba(30,30,30,0.5)',
     /** Primary CTA = dark/near-black with white text (mockup button system). */
-    buttonPrimaryBg: '#1F1F1F',
-    buttonPrimaryText: '#F7F2EB',
+    buttonPrimaryBg: '#1E1E1E',
+    buttonPrimaryText: '#F6F1EA',
     /** Secondary CTA = outlined light. */
     buttonSecondaryBorder: '#D9D4CC',
-    buttonSecondaryText: '#1F1F1F',
+    buttonSecondaryText: '#1E1E1E',
     /** Text links + emphasis words ("legible"/"Life") use the accent. */
-    link: '#E07A5F',
+    link: '#E1644A',
     /** Form fields: light surface, subtle border, muted placeholder. */
     inputBg: '#FFFBF5',
     inputBorder: '#D9D4CC',
-    placeholder: '#A9A39A',
+    placeholder: '#ADA8A1',
     /** Hairline dividers / "Or continue with" rules. */
     divider: '#D9D4CC',
     /** The center compose FAB. */
-    fab: '#E07A5F',
+    fab: '#E1644A',
     /** "Legible Score" badge. */
     scoreBadgeBg: '#FFFBF5',
-    scoreBadgeText: '#1F1F1F',
-    scoreBadgeLabel: '#A9A39A',
+    scoreBadgeText: '#1E1E1E',
+    scoreBadgeLabel: '#ADA8A1',
     /** Accolade hex-tier colors, keyed by accolade family. */
     accoladeTier: {
-      critic: '#E07A5F',
-      bookworm: '#A9A39A',
+      critic: '#E1644A',
+      bookworm: '#ADA8A1',
       food: '#B88A3A',
-      listmaker: '#1F1F1F',
-      reviewer: '#A9A39A',
+      listmaker: '#1E1E1E',
+      reviewer: '#ADA8A1',
       gem: '#D9D4CC',
     },
     /** Notification event-dot colors, keyed by category. */
     notifDot: {
-      like: '#E07A5F',
-      comment: '#A9A39A',
-      follow: '#A9A39A',
+      like: '#E1644A',
+      comment: '#ADA8A1',
+      follow: '#ADA8A1',
       accolade: '#B88A3A',
-      list: '#1F1F1F',
+      list: '#1E1E1E',
     },
     /** Named brand-board colors plus third-party social colors. */
     brand: {
       apple: '#111111',
       google: '#4285F4',
-      cream: '#F7F2EB',
-      terracotta: '#E07A5F',
-      charcoal: '#1F1F1F',
-      warmGray: '#A9A39A',
+      cream: '#F6F1EA',
+      terracotta: '#E1644A',
+      charcoal: '#1E1E1E',
+      warmGray: '#ADA8A1',
       mutedNeutral: '#D9D4CC',
     },
   },
@@ -134,14 +134,14 @@ export const tokens = {
    */
   elevation: {
     card: {
-      shadowColor: '#1F1F1F',
+      shadowColor: '#1E1E1E',
       shadowOpacity: 0.06,
       shadowRadius: 8,
       shadowOffset: { width: 0, height: 2 },
       elevation: 2,
     },
     sheet: {
-      shadowColor: '#1F1F1F',
+      shadowColor: '#1E1E1E',
       shadowOpacity: 0.12,
       shadowRadius: 16,
       shadowOffset: { width: 0, height: -2 },

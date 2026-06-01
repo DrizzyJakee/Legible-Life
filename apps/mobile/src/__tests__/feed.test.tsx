@@ -139,11 +139,14 @@ describe('Home feed (F1)', () => {
 
 describe('feed card types + photo layouts (F5)', () => {
   it('renders rating, list, and accolade cards', async () => {
-    const { getByText, getAllByText, getByTestId } = render(withQuery(<HomeTab />));
+    const { getByText, getByTestId } = render(withQuery(<HomeTab />));
     await waitFor(() => expect(getByTestId('feed-card-e1')).toBeTruthy());
     expect(getByText('Dune: Part Two')).toBeTruthy();
-    // CR7 — each rating card shows the one-decimal value beside the stars (3 cards @ 4.5)
-    expect(getAllByText('4.5')).toHaveLength(3);
+    // Home card shows stars plus the exact numeric value.
+    expect(getByTestId('feed-rating-e1-stars')).toBeTruthy();
+    expect(getByTestId('feed-rating-e2-stars')).toBeTruthy();
+    expect(getByTestId('feed-rating-e3-stars')).toBeTruthy();
+    expect(getByTestId('feed-rating-e1-value').props.children).toBe('4.5');
     // ranking + accolade cards now use Icon glyphs (no emoji) beside plain titles
     expect(getByText('Best Sci-Fi Movies')).toBeTruthy();
     expect(getByText('Earned Movie Critic')).toBeTruthy();

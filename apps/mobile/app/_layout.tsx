@@ -77,16 +77,16 @@ export default function RootLayout() {
           />
           <Stack.Screen name="friends" options={{ title: 'Friends' }} />
           <Stack.Screen name="blocked" options={{ title: 'Blocked & Muted' }} />
-          <Stack.Screen name="create-picker" options={{ title: 'Create', presentation: 'modal' }} />
+          <Stack.Screen name="create-picker" options={{ headerShown: false, title: 'Create' }} />
           <Stack.Screen name="posts/[id]" options={{ title: 'Post' }} />
           <Stack.Screen name="profiles/[username]" options={{ title: 'Profile' }} />
-          <Stack.Screen name="rate" options={{ title: 'Rate', presentation: 'modal' }} />
+          <Stack.Screen name="rate" options={{ headerShown: false, title: 'Rate' }} />
           <Stack.Screen name="lists/[id]/index" options={{ title: 'List' }} />
           <Stack.Screen
             name="lists/[id]/edit"
             options={{ title: 'Edit List', presentation: 'modal' }}
           />
-          <Stack.Screen name="lists/new" options={{ title: 'New List', presentation: 'modal' }} />
+          <Stack.Screen name="lists/new" options={{ headerShown: false, title: 'Create List' }} />
           <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack>

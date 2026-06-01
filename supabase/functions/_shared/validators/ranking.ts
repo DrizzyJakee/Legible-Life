@@ -109,6 +109,7 @@ export const RankingSummarySchema = z.object({
   creator: PublicProfileSchema,
   coverImageUrl: z.string().optional(),
   previewItems: z.array(ItemPreviewSchema),
+  itemCount: z.number().int().nonnegative().optional(),
   category: CategorySchema.optional(),
   visibility: VisibilitySchema,
   counts: RankingCountsSchema,

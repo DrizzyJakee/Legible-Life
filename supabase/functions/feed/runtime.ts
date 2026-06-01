@@ -109,8 +109,27 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
     return map;
   }
 
-  async function buildPayloads(rows: any[], events: Map<string, any>): Promise<Map<string, any>> {
+  function fallbackPreview(
+    id: string | null | undefined,
+    url: string | null | undefined,
+    altText: string | null | undefined,
+  ): any[] | undefined {
+    if (!id || !url) return undefined;
+    return [
+      {
+        id,
+        url,
+        ...(altText ? { altText } : {}),
+      },
+    ];
+  }
+
+  async function buildPayloads(
+    rows: any[],
+    events: Map<string, any>,
+  ): Promise<{ payloads: Map<string, any>; fallbackMedia: Map<string, any[]> }> {
     const payloads = new Map<string, any>();
+    const fallbackMedia = new Map<string, any[]>();
     const itemIds = rows.filter((r) => r.type === 'rating' && r.item_id).map((r) => r.item_id);
     const ratingIds = rows
       .filter((r) => r.type === 'rating')
@@ -144,7 +163,7 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
     if (rankingIds.length) {
       const { data } = await client
         .from('rankings')
-        .select('id, title')
+        .select('id, title, cover_image_url')
         .in('id', [...new Set(rankingIds)]);
       for (const rk of data ?? []) rankingMap.set(rk.id, rk);
     }
@@ -175,15 +194,25 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
           ratingValue: Number(rating.rating_value ?? 0),
           ...(snippet ? { reviewSnippet: snippet } : {}),
         });
+        const preview = fallbackPreview(item.id, item.image_url, item.title);
+        if (preview) fallbackMedia.set(r.id, preview);
       } else if (r.type === 'ranking') {
         const ranking = rankingMap.get(r.ranking_id) ?? {};
         const { data: items } = await client
           .from('ranking_items')
-          .select('item_id, position, items(title)')
+          .select('item_id, position, items(id, title, image_url)')
           .eq('ranking_id', r.ranking_id)
           .order('position', { ascending: true })
           .limit(3);
         const titles = (items ?? []).map((ri: any) => ri.items?.title).filter(Boolean);
+        const itemPreviews = (items ?? [])
+          .map((ri: any) => ri.items)
+          .filter((it: any) => it?.id && it?.image_url)
+          .map((it: any) => ({
+            id: it.id,
+            url: it.image_url,
+            ...(it.title ? { altText: it.title } : {}),
+          }));
         const { count } = await client
           .from('ranking_items')
           .select('item_id', { count: 'exact', head: true })
@@ -194,6 +223,11 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
           previewItemTitles: titles,
           itemCount: count ?? titles.length,
         });
+        const preview =
+          itemPreviews.length > 0
+            ? itemPreviews
+            : fallbackPreview(ranking.id, ranking.cover_image_url, ranking.title);
+        if (preview) fallbackMedia.set(r.id, preview);
       } else {
         const ac = accoladeMap.get(ev?.target_id) ?? {};
         payloads.set(r.id, {
@@ -204,7 +238,7 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
         });
       }
     }
-    return payloads;
+    return { payloads, fallbackMedia };
   }
 
   function rowToFeedItem(
@@ -213,10 +247,13 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
     payloads: Map<string, any>,
     media: Map<string, any[]>,
     events: Map<string, any>,
+    fallbackMedia: Map<string, any[]>,
   ): any {
     const ev = events.get(r.id);
     const ratingId = ev?.target_id;
-    const preview = r.type === 'rating' && ratingId ? media.get(ratingId) : undefined;
+    const uploadedPreview = r.type === 'rating' && ratingId ? media.get(ratingId) : undefined;
+    const preview =
+      uploadedPreview && uploadedPreview.length > 0 ? uploadedPreview : fallbackMedia.get(r.id);
     const base: any = {
       id: r.id,
       type: r.type,
@@ -263,13 +300,13 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
       const rows = (data ?? []) as any[];
       const events = await eventsByIds(rows.map((r) => r.id));
       const profiles = await profilesByIds(rows.map((r) => r.actor_id));
-      const payloads = await buildPayloads(rows, events);
+      const { payloads, fallbackMedia } = await buildPayloads(rows, events);
       const ratingIds = rows
         .filter((r) => r.type === 'rating')
         .map((r) => events.get(r.id)?.target_id)
         .filter(Boolean);
       const media = await mediaByRatingIds(ratingIds);
-      return rows.map((r) => rowToFeedItem(r, profiles, payloads, media, events));
+      return rows.map((r) => rowToFeedItem(r, profiles, payloads, media, events, fallbackMedia));
     },
 
     async getPost(viewer: string, eventId: string): Promise<any> {
@@ -283,10 +320,10 @@ export function makeFeedDbGateway(client: SupabaseClient): FeedDbGateway {
 
       const events = await eventsByIds([core.id]);
       const profiles = await profilesByIds([core.actor_id]);
-      const payloads = await buildPayloads([core], events);
+      const { payloads, fallbackMedia } = await buildPayloads([core], events);
       const ratingId = events.get(core.id)?.target_id;
       const media = await mediaByRatingIds(core.type === 'rating' && ratingId ? [ratingId] : []);
-      const item = rowToFeedItem(core, profiles, payloads, media, events);
+      const item = rowToFeedItem(core, profiles, payloads, media, events, fallbackMedia);
 
       // who liked
       const { data: likedRows } = await client.rpc('post_liked_by', { viewer, event_id: eventId });

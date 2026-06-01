@@ -1,0 +1,23 @@
+{
+  "colors": {
+    "LLCream": "#F6F1EA",
+    "LLTerracotta": "#E1644A",
+    "LLCharcoal": "#1E1E1E",
+    "LLWarmGray": "#ADA8A1",
+    "LLMutedNeutral": "#D9D4CC"
+  },
+  "font": {
+    "primary": "Inter"
+  },
+  "assets": [
+    "LegibleLifeLogoHorizontal",
+    "LegibleLifeLogoStacked",
+    "LegibleLifeBrandmark",
+    "LegibleLifeWordmark",
+    "LegibleLifeAppIconLight",
+    "LegibleLifeAppIconDark",
+    "LegibleLifeMonoDark",
+    "LegibleLifeLogoReversed",
+    "LegibleLifeFavicon"
+  ]
+}

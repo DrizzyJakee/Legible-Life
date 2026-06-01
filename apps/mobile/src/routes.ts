@@ -21,6 +21,7 @@ export const ROUTES = {
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
 export type CreatePickerMode = 'rate' | 'photo';
+export type ProfileNetworkKind = 'followers' | 'following';
 
 /**
  * Bridge a known {@link AppRoute} to Expo Router's `Href`. The single controlled
@@ -42,6 +43,9 @@ export function rateHref(params?: {
   itemTitle: string;
   itemCategory?: string | undefined;
   itemSubtitle?: string | null | undefined;
+  itemImageUrl?: string | null | undefined;
+  ratingValue?: number | string | undefined;
+  reviewText?: string | undefined;
   startPhoto?: boolean | string | undefined;
 }): Href {
   if (!params) return ROUTES.rate as unknown as Href;
@@ -51,6 +55,9 @@ export function rateHref(params?: {
   };
   if (params.itemCategory) routeParams.itemCategory = params.itemCategory;
   if (params.itemSubtitle) routeParams.itemSubtitle = params.itemSubtitle;
+  if (params.itemImageUrl) routeParams.itemImageUrl = params.itemImageUrl;
+  if (params.ratingValue != null) routeParams.ratingValue = String(params.ratingValue);
+  if (params.reviewText) routeParams.reviewText = params.reviewText;
   if (params.startPhoto)
     routeParams.startPhoto = params.startPhoto === true ? '1' : params.startPhoto;
   return { pathname: '/rate', params: routeParams } as unknown as Href;
@@ -64,6 +71,16 @@ export function createPickerHref(mode: CreatePickerMode): Href {
 /** Href for another user's minimal profile `/profiles/[username]` (People search tap). */
 export function profileHref(username: string): Href {
   return { pathname: '/profiles/[username]', params: { username } } as unknown as Href;
+}
+
+/** Href for the profile followers/following list. */
+export function profileNetworkHref(username: string, kind: ProfileNetworkKind): Href {
+  return { pathname: '/profile-network', params: { username, kind } } as unknown as Href;
+}
+
+/** Href for the owner's My Ratings screen, kept inside the tab shell. */
+export function ratingsHref(): Href {
+  return '/ratings' as unknown as Href;
 }
 
 /**

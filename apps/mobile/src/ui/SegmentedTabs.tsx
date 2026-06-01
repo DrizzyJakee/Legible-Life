@@ -33,10 +33,12 @@ export function SegmentedTabs<T extends string>({
       <View
         style={{
           flexDirection: 'row',
-          backgroundColor: tokens.color.surfaceMuted,
+          backgroundColor: tokens.color.surface,
           borderRadius: tokens.radius.pill,
-          padding: tokens.spacing.xxs,
-          gap: tokens.spacing.xxs,
+          padding: 3,
+          gap: 3,
+          borderWidth: 1,
+          borderColor: tokens.color.border,
         }}
       >
         {segments.map((s) => {
@@ -50,18 +52,21 @@ export function SegmentedTabs<T extends string>({
               onPress={() => onChange(s.key)}
               style={{
                 flex: 1,
+                minHeight: 42,
                 paddingVertical: tokens.spacing.sm,
                 borderRadius: tokens.radius.pill,
                 backgroundColor: active ? tokens.color.surface : 'transparent',
                 alignItems: 'center',
+                justifyContent: 'center',
+                ...(active ? tokens.elevation.card : {}),
               }}
             >
               <Text
                 style={{
-                  color: active ? tokens.color.text : tokens.color.textMuted,
+                  color: active ? tokens.color.accent : tokens.color.text,
                   fontFamily: active ? tokens.fontFamily.semibold : tokens.fontFamily.medium,
-                  fontWeight: active ? tokens.fontWeight.semibold : tokens.fontWeight.regular,
-                  fontSize: tokens.fontSize.sm,
+                  fontWeight: active ? tokens.fontWeight.semibold : tokens.fontWeight.medium,
+                  fontSize: 15,
                 }}
               >
                 {s.label}

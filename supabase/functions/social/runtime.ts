@@ -38,13 +38,28 @@ function rowToFriendship(r: any): FriendshipRow {
   return { id: r.id, requesterId: r.requester_id, addresseeId: r.addressee_id, status: r.status };
 }
 
-function rowToSummary(r: any): ProfileSummary {
-  return {
+function rowToSummary(
+  r: any,
+  viewerFollowing?: Set<string>,
+  followsViewer?: Set<string>,
+): ProfileSummary {
+  const summary: ProfileSummary = {
     id: r.id,
     username: r.username,
     displayName: r.display_name,
     avatarUrl: r.avatar_url ?? null,
   };
+  if (r.bio) summary.bio = r.bio;
+  if (typeof r.is_creator === 'boolean') summary.isCreator = r.is_creator;
+  if (typeof r.rating_count === 'number' || typeof r.list_count === 'number') {
+    summary.counts = {
+      ratings: Number(r.rating_count ?? 0),
+      lists: Number(r.list_count ?? 0),
+    };
+  }
+  if (viewerFollowing) summary.viewerIsFollowing = viewerFollowing.has(r.id);
+  if (followsViewer) summary.followsViewer = followsViewer.has(r.id);
+  return summary;
 }
 
 export function makeSocialDbGateway(client: SupabaseClient): SocialDbGateway {
@@ -53,10 +68,79 @@ export function makeSocialDbGateway(client: SupabaseClient): SocialDbGateway {
     if (ids.length === 0) return map;
     const { data } = await client
       .from('profiles')
-      .select('id, username, display_name, avatar_url')
+      .select('id, username, display_name, avatar_url, bio, is_creator')
       .in('id', ids);
     for (const p of data ?? []) map.set(p.id, p);
+    const ratingCounts = await countByUser('ratings', ids);
+    const listCounts = await countByUser('rankings', ids);
+    for (const id of ids) {
+      const p = map.get(id);
+      if (p) {
+        p.rating_count = ratingCounts.get(id) ?? 0;
+        p.list_count = listCounts.get(id) ?? 0;
+      }
+    }
     return map;
+  }
+
+  async function countByUser(table: string, ids: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (ids.length === 0) return counts;
+    const { data } = await client.from(table).select('user_id').in('user_id', ids);
+    for (const row of data ?? []) {
+      const id = (row as any).user_id as string;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  async function followSet(
+    followerId: string,
+    followingIds: string[],
+    direction: 'viewer-follows' | 'follows-viewer',
+  ): Promise<Set<string>> {
+    if (followingIds.length === 0) return new Set();
+    const query = client.from('follows').select('follower_id, following_id');
+    const { data } =
+      direction === 'viewer-follows'
+        ? await query.eq('follower_id', followerId).in('following_id', followingIds)
+        : await query.in('follower_id', followingIds).eq('following_id', followerId);
+    return new Set(
+      (data ?? []).map((f: any) =>
+        direction === 'viewer-follows' ? (f.following_id as string) : (f.follower_id as string),
+      ),
+    );
+  }
+
+  async function viewerFollowingSet(viewerId: string, ids: string[]): Promise<Set<string>> {
+    return followSet(viewerId, ids, 'viewer-follows');
+  }
+
+  async function followsViewerSet(viewerId: string, ids: string[]): Promise<Set<string>> {
+    return followSet(viewerId, ids, 'follows-viewer');
+  }
+
+  async function relationshipSets(
+    viewerId: string,
+    ids: string[],
+  ): Promise<{ viewerFollowing: Set<string>; followsViewer: Set<string> }> {
+    if (ids.length === 0) return { viewerFollowing: new Set(), followsViewer: new Set() };
+    const [viewerFollowing, followsViewer] = await Promise.all([
+      viewerFollowingSet(viewerId, ids),
+      followsViewerSet(viewerId, ids),
+    ]);
+    return { viewerFollowing, followsViewer };
+  }
+
+  function summaries(
+    ids: string[],
+    map: Map<string, any>,
+    viewerFollowing?: Set<string>,
+    followsViewer?: Set<string>,
+  ): ProfileSummary[] {
+    return ids
+      .filter((id: string) => map.has(id))
+      .map((id: string) => rowToSummary(map.get(id), viewerFollowing, followsViewer));
   }
 
   return {
@@ -126,7 +210,7 @@ export function makeSocialDbGateway(client: SupabaseClient): SocialDbGateway {
         f.requester_id === userId ? f.addressee_id : f.requester_id,
       );
       const map = await profilesByIds(ids);
-      return ids.map((id: string) => rowToSummary(map.get(id))).filter(Boolean) as ProfileSummary[];
+      return summaries(ids, map);
     },
 
     async listIncomingRequests(userId): Promise<FriendRequestSummary[]> {
@@ -143,6 +227,15 @@ export function makeSocialDbGateway(client: SupabaseClient): SocialDbGateway {
           friendshipId: r.id,
           requester: rowToSummary(map.get(r.requester_id)),
         }));
+    },
+
+    async getProfileByUsername(username): Promise<ProfileSummary | null> {
+      const { data } = await client
+        .from('profiles')
+        .select('id, username, display_name, avatar_url, bio, is_creator')
+        .eq('username', username)
+        .maybeSingle();
+      return data ? rowToSummary(data) : null;
     },
 
     async follow(followerId, followingId): Promise<void> {
@@ -162,14 +255,34 @@ export function makeSocialDbGateway(client: SupabaseClient): SocialDbGateway {
         .eq('following_id', followingId);
     },
 
-    async listFollowing(userId): Promise<ProfileSummary[]> {
+    async removeFollower(ownerId, followerId): Promise<void> {
+      await client
+        .from('follows')
+        .delete()
+        .eq('follower_id', followerId)
+        .eq('following_id', ownerId);
+    },
+
+    async listFollowers(userId, viewerId): Promise<ProfileSummary[]> {
+      const { data } = await client
+        .from('follows')
+        .select('follower_id')
+        .eq('following_id', userId);
+      const ids = (data ?? []).map((f: any) => f.follower_id);
+      const map = await profilesByIds(ids);
+      const { viewerFollowing, followsViewer } = await relationshipSets(viewerId, ids);
+      return summaries(ids, map, viewerFollowing, followsViewer);
+    },
+
+    async listFollowing(userId, viewerId): Promise<ProfileSummary[]> {
       const { data } = await client
         .from('follows')
         .select('following_id')
         .eq('follower_id', userId);
       const ids = (data ?? []).map((f: any) => f.following_id);
       const map = await profilesByIds(ids);
-      return ids.map((id: string) => rowToSummary(map.get(id))).filter(Boolean) as ProfileSummary[];
+      const { viewerFollowing, followsViewer } = await relationshipSets(viewerId, ids);
+      return summaries(ids, map, viewerFollowing, followsViewer);
     },
 
     async suggestions(viewerId, max): Promise<SuggestionResult[]> {

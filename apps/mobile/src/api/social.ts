@@ -10,6 +10,14 @@ export interface FriendSummary {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  bio?: string | null;
+  isCreator?: boolean;
+  counts?: {
+    ratings: number;
+    lists: number;
+  };
+  viewerIsFollowing?: boolean;
+  followsViewer?: boolean;
 }
 
 export interface FriendRequestSummary {
@@ -27,6 +35,20 @@ export function fetchIncomingRequests(token: string): Promise<FriendRequestSumma
 
 export function fetchFollowing(token: string): Promise<FriendSummary[]> {
   return apiFetch<FriendSummary[]>(token, 'social/following');
+}
+
+export function fetchProfileFollowers(token: string, username: string): Promise<FriendSummary[]> {
+  return apiFetch<FriendSummary[]>(
+    token,
+    `social/profiles/${encodeURIComponent(username)}/followers`,
+  );
+}
+
+export function fetchProfileFollowing(token: string, username: string): Promise<FriendSummary[]> {
+  return apiFetch<FriendSummary[]>(
+    token,
+    `social/profiles/${encodeURIComponent(username)}/following`,
+  );
 }
 
 export function fetchSuggestions(token: string): Promise<SuggestionResult[]> {
@@ -65,6 +87,10 @@ export function follow(token: string, userId: string): Promise<void> {
 
 export function unfollow(token: string, userId: string): Promise<void> {
   return apiFetch<void>(token, `social/follows/${userId}`, { method: 'DELETE' });
+}
+
+export function removeFollower(token: string, userId: string): Promise<void> {
+  return apiFetch<void>(token, `social/followers/${userId}`, { method: 'DELETE' });
 }
 
 export function blockUser(token: string, userId: string): Promise<void> {

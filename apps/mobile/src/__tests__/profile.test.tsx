@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 
 import UsernameScreen from '../../app/(auth)/username';
 import ProfileTab from '../../app/(tabs)/profile';
+import ProfileNetworkScreen from '../../app/(tabs)/profile-network';
+import RatingsScreen from '../../app/(tabs)/ratings';
 import EditProfileScreen from '../../app/edit-profile';
 import PublicProfileScreen from '../../app/profiles/[username]';
 import {
@@ -13,6 +15,13 @@ import {
   updateProfile,
   updateTasteTags,
 } from '../api/profile';
+import {
+  fetchProfileFollowers,
+  fetchProfileFollowing,
+  follow,
+  removeFollower,
+  unfollow,
+} from '../api/social';
 import { setPendingDisplayName } from '../auth/pendingDisplayName';
 import type { SessionState } from '../auth/SessionProvider';
 import { useSession } from '../auth/useSession';
@@ -20,13 +29,14 @@ import { useSession } from '../auth/useSession';
 // jest hoists these above the imports; `mock`-prefixed names may be referenced.
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
 const mockSignOut = jest.fn(() => Promise.resolve());
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
     replace: mockReplace,
-    back: jest.fn(),
+    back: mockBack,
     navigate: jest.fn(),
   }),
   useLocalSearchParams: () => mockParams,
@@ -47,7 +57,14 @@ jest.mock('../api/profile', () => ({
 jest.mock('../api/search', () => ({
   searchTab: jest.fn(() => Promise.resolve({ results: [], sparse: false })),
 }));
-jest.mock('../api/social', () => ({ follow: jest.fn(), requestFriend: jest.fn() }));
+jest.mock('../api/social', () => ({
+  fetchProfileFollowers: jest.fn(),
+  fetchProfileFollowing: jest.fn(),
+  follow: jest.fn(() => Promise.resolve()),
+  removeFollower: jest.fn(() => Promise.resolve()),
+  requestFriend: jest.fn(() => Promise.resolve({ created: true })),
+  unfollow: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('../api/media', () => ({ uploadImageAsset: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 
@@ -61,6 +78,15 @@ const mockedUpdateProfile = updateProfile as jest.MockedFunction<typeof updatePr
 const mockedCheckUsername = checkUsernameAvailable as jest.MockedFunction<
   typeof checkUsernameAvailable
 >;
+const mockedFetchProfileFollowers = fetchProfileFollowers as jest.MockedFunction<
+  typeof fetchProfileFollowers
+>;
+const mockedFetchProfileFollowing = fetchProfileFollowing as jest.MockedFunction<
+  typeof fetchProfileFollowing
+>;
+const mockedFollow = follow as jest.MockedFunction<typeof follow>;
+const mockedUnfollow = unfollow as jest.MockedFunction<typeof unfollow>;
+const mockedRemoveFollower = removeFollower as jest.MockedFunction<typeof removeFollower>;
 
 const PUBLIC = {
   id: 'p1',
@@ -133,6 +159,40 @@ function emptyView(): any {
   };
 }
 
+function ratingEvent({
+  id,
+  category,
+  title,
+  subtitle,
+  ratingValue,
+  createdAt,
+}: {
+  id: string;
+  category: string;
+  title: string;
+  subtitle?: string;
+  ratingValue: number;
+  createdAt: string;
+}): any {
+  return {
+    id,
+    type: 'rating',
+    actor: PUBLIC,
+    createdAt,
+    visibility: 'public',
+    payload: {
+      ratingId: `rating-${id}`,
+      itemId: `item-${id}`,
+      itemTitle: title,
+      itemSubtitle: subtitle,
+      category,
+      ratingValue,
+    },
+    counts: { likes: 0, comments: 0, saves: 0 },
+    viewerState: { liked: false, saved: false, commented: false },
+  };
+}
+
 function ownSession(): SessionState {
   return {
     session: { access_token: 'tok' } as unknown as NonNullable<SessionState['session']>,
@@ -164,32 +224,64 @@ beforeEach(() => {
   mockedUseSession.mockReturnValue(ownSession());
   mockedFetchView.mockResolvedValue(fullView());
   mockedFetchActivity.mockResolvedValue({ items: [], nextCursor: null } as never);
+  mockedFetchProfileFollowers.mockResolvedValue([]);
+  mockedFetchProfileFollowing.mockResolvedValue([]);
 });
 
 describe('Own profile surface (P8j / P8k)', () => {
-  it('renders the header, stats row, tabs, and owner affordances', async () => {
+  it('renders the reference profile summary, stats, and menu rows', async () => {
     const { findByTestId, getByText, getByTestId } = render(withQuery(<ProfileTab />));
     await findByTestId('profile-identity');
-    // header
+    expect(getByText('Profile')).toBeTruthy();
     expect(getByText('Jake Miller')).toBeTruthy();
     expect(getByText('@jake')).toBeTruthy();
-    // stats row (Ratings / Reviews / Lists / Followers) — by testID ("Lists"
-    // also appears as a tab label, so getByText would be ambiguous).
-    for (const label of ['Ratings', 'Reviews', 'Lists', 'Followers']) {
+    // stats row (Ratings / Lists / Followers / Following) — by testID because
+    // some labels also appear in the menu rows.
+    for (const label of ['Ratings', 'Lists', 'Followers', 'Following']) {
       expect(getByTestId(`profile-stat-${label}`)).toBeTruthy();
     }
-    // the four locked tabs, in order
-    for (const key of ['top5', 'lists', 'activity', 'accolades'] as const) {
-      expect(getByTestId(`profile-tab-${key}`)).toBeTruthy();
-    }
-    // tab labels render (the unambiguous ones; "Lists" collides with the stat label)
-    expect(getByText('Top 5s')).toBeTruthy();
-    expect(getByText('Activity')).toBeTruthy();
-    expect(getByText('Accolades')).toBeTruthy();
-    // owner affordances
+    expect(getByText('My Ratings')).toBeTruthy();
+    expect(getByText("See all the things you've rated")).toBeTruthy();
+    expect(getByText('My Lists')).toBeTruthy();
+    expect(getByText('Saved')).toBeTruthy();
+    expect(getByText('Your Activity')).toBeTruthy();
+    expect(getByTestId('profile-settings-button')).toBeTruthy();
+    expect(getByTestId('profile-menu-ratings')).toBeTruthy();
+    expect(getByTestId('profile-menu-saved')).toBeTruthy();
+    expect(getByTestId('profile-activity-button')).toBeTruthy();
     expect(getByTestId('edit-profile-button')).toBeTruthy();
     expect(getByTestId('friends-button')).toBeTruthy();
     expect(getByTestId('sign-out-button')).toBeTruthy();
+  });
+
+  it('opens ratings, lists, followers, and following from the stat row', async () => {
+    const { findByTestId, getByTestId } = render(withQuery(<ProfileTab />));
+    await findByTestId('profile-identity');
+
+    fireEvent.press(getByTestId('profile-stat-Ratings'));
+    expect(mockPush).toHaveBeenCalledWith('/ratings');
+
+    fireEvent.press(getByTestId('profile-stat-Lists'));
+    expect(mockPush).toHaveBeenCalledWith('/lists');
+
+    fireEvent.press(getByTestId('profile-stat-Followers'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/profile-network',
+      params: { username: 'jake', kind: 'followers' },
+    });
+
+    fireEvent.press(getByTestId('profile-stat-Following'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/profile-network',
+      params: { username: 'jake', kind: 'following' },
+    });
+  });
+
+  it('routes My Ratings to the tab-shell ratings screen', async () => {
+    const { findByTestId, getByTestId } = render(withQuery(<ProfileTab />));
+    await findByTestId('profile-identity');
+    fireEvent.press(getByTestId('profile-menu-ratings'));
+    expect(mockPush).toHaveBeenCalledWith('/ratings');
   });
 
   it('signs out and leaves the protected tab shell for the landing page', async () => {
@@ -197,13 +289,92 @@ describe('Own profile surface (P8j / P8k)', () => {
     await findByTestId('profile-identity');
     fireEvent.press(getByTestId('sign-out-button'));
     await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
-    expect(mockReplace).toHaveBeenCalledWith('/(auth)/welcome');
+    expect(mockReplace).toHaveBeenCalledWith('/welcome');
+  });
+});
+
+describe('My Ratings screen', () => {
+  beforeEach(() => {
+    mockedFetchActivity.mockResolvedValue({
+      items: [
+        ratingEvent({
+          id: 'ev-museum',
+          category: 'place',
+          title: 'The Metropolitan Museum of Art',
+          subtitle: 'Upper East Side, NYC',
+          ratingValue: 4,
+          createdAt: '2024-05-15T12:00:00.000Z',
+        }),
+        ratingEvent({
+          id: 'ev-dune',
+          category: 'movie',
+          title: 'Dune: Part Two',
+          subtitle: '2024 · Sci-Fi, Adventure',
+          ratingValue: 5,
+          createdAt: '2024-05-10T12:00:00.000Z',
+        }),
+        ratingEvent({
+          id: 'ev-book',
+          category: 'book',
+          title: 'Remarkably Bright Creatures',
+          subtitle: 'Shelby Van Pelt',
+          ratingValue: 4.5,
+          createdAt: '2024-05-08T12:00:00.000Z',
+        }),
+      ],
+      nextCursor: null,
+    } as never);
+  });
+
+  it('renders category tabs, search, and recent rating rows without the summary stats card', async () => {
+    const { findByTestId, getByText, getByTestId, queryByText } = render(
+      withQuery(<RatingsScreen />),
+    );
+    await findByTestId('rating-row-ev-museum');
+
+    expect(getByText('My Ratings')).toBeTruthy();
+    for (const key of ['all', 'places', 'movies', 'shows', 'books', 'music']) {
+      expect(getByTestId(`ratings-tab-${key}`)).toBeTruthy();
+    }
+    expect(queryByText('48')).toBeNull();
+    expect(queryByText('Movies & TV')).toBeNull();
+    expect(getByText('The Metropolitan Museum of Art')).toBeTruthy();
+    expect(getByText('Dune: Part Two')).toBeTruthy();
+    expect(getByText('Remarkably Bright Creatures')).toBeTruthy();
+    expect(getByText('Rated on May 15, 2024')).toBeTruthy();
+  });
+
+  it('filters by category and local search text', async () => {
+    const { findByTestId, getByTestId, getByText, queryByText } = render(
+      withQuery(<RatingsScreen />),
+    );
+    await findByTestId('rating-row-ev-museum');
+
+    fireEvent.press(getByTestId('ratings-tab-books'));
+    expect(getByText('Remarkably Bright Creatures')).toBeTruthy();
+    expect(queryByText('Dune: Part Two')).toBeNull();
+
+    fireEvent.press(getByTestId('ratings-tab-all'));
+    fireEvent.changeText(getByTestId('ratings-search'), 'dune');
+    expect(getByText('Dune: Part Two')).toBeTruthy();
+    expect(queryByText('The Metropolitan Museum of Art')).toBeNull();
+  });
+
+  it('opens the underlying post when a rating row is pressed', async () => {
+    const { findByTestId } = render(withQuery(<RatingsScreen />));
+    const row = await findByTestId('rating-row-ev-dune');
+    fireEvent.press(row);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/posts/[id]',
+      params: { id: 'ev-dune' },
+    });
   });
 });
 
 describe('Top 5 cards + Top Genres (P8l / P8q)', () => {
   it('shows the five cards incl. Date Spots, with the owner curate affordance', async () => {
-    const { findByTestId, getByTestId, getByText } = render(withQuery(<ProfileTab />));
+    mockParams = { username: 'jake' };
+    const { findByTestId, getByTestId, getByText } = render(withQuery(<PublicProfileScreen />));
     await findByTestId('top5-card-movies');
     expect(getByTestId('top5-card-date_spots')).toBeTruthy();
     expect(getByText('Top 5 Date Spots')).toBeTruthy();
@@ -213,10 +384,11 @@ describe('Top 5 cards + Top Genres (P8l / P8q)', () => {
   });
 
   it('renders Top Genres chips with stable percentages across re-render', async () => {
-    const { findByTestId, getByText, rerender } = render(withQuery(<ProfileTab />));
+    mockParams = { username: 'jake' };
+    const { findByTestId, getByText, rerender } = render(withQuery(<PublicProfileScreen />));
     await findByTestId('genre-chip-Sci-Fi');
     expect(getByText('Sci-Fi 100%')).toBeTruthy();
-    rerender(withQuery(<ProfileTab />));
+    rerender(withQuery(<PublicProfileScreen />));
     expect(getByText('Sci-Fi 100%')).toBeTruthy();
   });
 });
@@ -224,13 +396,15 @@ describe('Top 5 cards + Top Genres (P8l / P8q)', () => {
 describe('Featured strip + taste tags (P8n / P8m)', () => {
   it('renders the featured-lists strip when present', async () => {
     mockedFetchView.mockResolvedValue(fullView({ featuredLists: [SUMMARY], lists: [SUMMARY] }));
-    const { findByTestId, getByTestId } = render(withQuery(<ProfileTab />));
+    mockParams = { username: 'jake' };
+    const { findByTestId, getByTestId } = render(withQuery(<PublicProfileScreen />));
     await findByTestId('featured-strip');
     expect(getByTestId('list-card-l1')).toBeTruthy();
   });
 
   it('owner can edit + save taste tags (PATCH /me/taste-tags)', async () => {
-    const { findByTestId, getByTestId } = render(withQuery(<ProfileTab />));
+    mockParams = { username: 'jake' };
+    const { findByTestId, getByTestId } = render(withQuery(<PublicProfileScreen />));
     await findByTestId('edit-taste-tags');
     fireEvent.press(getByTestId('edit-taste-tags'));
     fireEvent.press(getByTestId('taste-toggle-Adventurous'));
@@ -264,7 +438,8 @@ describe('Lists / Activity / Accolades tabs (P8n / P8o / P8p)', () => {
       ],
       nextCursor: null,
     } as never);
-    const { findByTestId, getByTestId } = render(withQuery(<ProfileTab />));
+    mockParams = { username: 'jake' };
+    const { findByTestId, getByTestId } = render(withQuery(<PublicProfileScreen />));
     await findByTestId('profile-identity');
     fireEvent.press(getByTestId('profile-tab-activity'));
     await findByTestId('feed-card-ev1');
@@ -276,7 +451,8 @@ describe('Lists / Activity / Accolades tabs (P8n / P8o / P8p)', () => {
         accolades: [{ key: 'movie_critic_l1', name: 'Movie Critic', level: 1, earned: true }],
       }),
     );
-    const { findByTestId, getByTestId } = render(withQuery(<ProfileTab />));
+    mockParams = { username: 'jake' };
+    const { findByTestId, getByTestId } = render(withQuery(<PublicProfileScreen />));
     await findByTestId('profile-identity');
     fireEvent.press(getByTestId('profile-tab-accolades'));
     expect(getByTestId('accolade-movie_critic_l1')).toBeTruthy();
@@ -303,6 +479,62 @@ describe('Other-user profile (P8l visitor)', () => {
     // a visitor must NOT see the owner curate / taste-edit affordances
     expect(queryByTestId('top5-edit-movies')).toBeNull();
     expect(queryByTestId('edit-taste-tags')).toBeNull();
+  });
+});
+
+describe('Followers / following profile lists', () => {
+  it('loads followers, filters locally, and lets the owner remove a follower', async () => {
+    mockParams = { username: 'jake', kind: 'followers' };
+    mockedFetchProfileFollowers.mockResolvedValue([
+      {
+        id: 'p2',
+        username: 'sophie',
+        displayName: 'Sophie Turner',
+        avatarUrl: null,
+        viewerIsFollowing: false,
+      },
+      {
+        id: 'p3',
+        username: 'nate',
+        displayName: 'Nate Lee',
+        avatarUrl: null,
+        viewerIsFollowing: true,
+      },
+    ]);
+
+    const { findByTestId, getByTestId, queryByText } = render(withQuery(<ProfileNetworkScreen />));
+    await findByTestId('profile-network-row-p2');
+    expect(mockedFetchProfileFollowers).toHaveBeenCalledWith('tok', 'jake');
+
+    fireEvent.changeText(getByTestId('profile-network-search'), 'soph');
+    expect(queryByText('Sophie Turner')).toBeTruthy();
+    expect(queryByText('Nate Lee')).toBeNull();
+
+    fireEvent.press(getByTestId('remove-follower-p2'));
+    await findByTestId('confirm-dialog');
+    fireEvent.press(getByTestId('confirm-accept'));
+    await waitFor(() => expect(mockedRemoveFollower).toHaveBeenCalledWith('tok', 'p2'));
+  });
+
+  it('loads following and toggles Following to unfollow', async () => {
+    mockParams = { username: 'jake', kind: 'following' };
+    mockedFetchProfileFollowing.mockResolvedValue([
+      {
+        id: 'p2',
+        username: 'sophie',
+        displayName: 'Sophie Turner',
+        avatarUrl: null,
+        viewerIsFollowing: true,
+      },
+    ]);
+
+    const { findByTestId, getByTestId } = render(withQuery(<ProfileNetworkScreen />));
+    await findByTestId('profile-network-row-p2');
+    expect(mockedFetchProfileFollowing).toHaveBeenCalledWith('tok', 'jake');
+
+    fireEvent.press(getByTestId('follow-toggle-p2'));
+    await waitFor(() => expect(mockedUnfollow).toHaveBeenCalledWith('tok', 'p2'));
+    expect(mockedFollow).not.toHaveBeenCalled();
   });
 });
 

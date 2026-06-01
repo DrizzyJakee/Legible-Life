@@ -15,11 +15,14 @@ import {
   handleFollow,
   handleFriendRequest,
   handleListBlocked,
+  handleListProfileFollowers,
+  handleListProfileFollowing,
   handleListFollowing,
   handleListFriends,
   handleListMuted,
   handleListRequests,
   handleMute,
+  handleRemoveFollower,
   handleSuggestions,
   handleUnblock,
   handleUnfollow,
@@ -63,12 +66,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (path === '/following' && method === 'GET') return handleListFollowing(ctx);
   if (path === '/suggestions' && method === 'GET') return handleSuggestions(ctx);
 
+  const profileFollowers = path.match(/^\/profiles\/([^/]+)\/followers$/);
+  if (profileFollowers && method === 'GET')
+    return handleListProfileFollowers(ctx, decodeURIComponent(profileFollowers[1]));
+
+  const profileFollowing = path.match(/^\/profiles\/([^/]+)\/following$/);
+  if (profileFollowing && method === 'GET')
+    return handleListProfileFollowing(ctx, decodeURIComponent(profileFollowing[1]));
+
   const friendDel = path.match(/^\/friends\/([^/]+)$/);
   if (friendDel && method === 'DELETE') return handleDeleteFriendship(ctx, friendDel[1]);
 
   const followM = path.match(/^\/follows\/([^/]+)$/);
   if (followM && method === 'POST') return handleFollow(ctx, followM[1]);
   if (followM && method === 'DELETE') return handleUnfollow(ctx, followM[1]);
+
+  const followerM = path.match(/^\/followers\/([^/]+)$/);
+  if (followerM && method === 'DELETE') return handleRemoveFollower(ctx, followerM[1]);
 
   if (path === '/blocks' && method === 'GET') return handleListBlocked(ctx);
   if (path === '/mutes' && method === 'GET') return handleListMuted(ctx);

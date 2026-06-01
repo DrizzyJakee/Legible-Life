@@ -19,3 +19,4 @@ supabase/functions/_shared/
 # Design deliverable: Xcode `.xcassets` (Xcode-managed Contents.json), an asset
 # manifest, and sample code. Not Prettier targets — ignored like other vendored assets.
 legible_life_landing_illustration_asset_pack/
+legible_life_brandmark_asset_pack/

@@ -12,7 +12,14 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { fetchProfileActivity, updateTasteTags } from '../api/profile';
-import { accoladeDetailHref, accoladesHref, listHref, postHref, rateHref } from '../routes';
+import {
+  accoladeDetailHref,
+  accoladesHref,
+  listHref,
+  postHref,
+  profileNetworkHref,
+  rateHref,
+} from '../routes';
 import { Avatar, Button, Card, Chip, SectionHeader, SegmentedTabs } from '../ui';
 
 import { AccoladesGrid } from './AccoladesGrid';
@@ -28,9 +35,17 @@ const TABS = [
   { key: 'accolades' as const, label: 'Accolades' },
 ];
 
-function Stat({ label, value }: { label: string; value: number }): React.JSX.Element {
-  return (
-    <View testID={`profile-stat-${label}`} style={{ alignItems: 'center', flex: 1 }}>
+function Stat({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  onPress?: () => void;
+}): React.JSX.Element {
+  const body = (
+    <>
       <Text
         style={{
           fontSize: tokens.fontSize.lg,
@@ -50,6 +65,26 @@ function Stat({ label, value }: { label: string; value: number }): React.JSX.Ele
       >
         {label}
       </Text>
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        testID={`profile-stat-${label}`}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value}`}
+        onPress={onPress}
+        style={{ alignItems: 'center', flex: 1 }}
+      >
+        {body}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View testID={`profile-stat-${label}`} style={{ alignItems: 'center', flex: 1 }}>
+      {body}
     </View>
   );
 }
@@ -141,13 +176,22 @@ export function ProfileIdentity({
         ) : null}
       </View>
 
-      {/* stats row (Ratings / Reviews / Lists / Followers) */}
+      {/* stats row (Ratings / Reviews / Lists / Followers / Following) */}
       <Card testID="profile-stats" style={{ paddingVertical: tokens.spacing.md }}>
         <View style={{ flexDirection: 'row' }}>
           <Stat label="Ratings" value={view.counts.ratings} />
           <Stat label="Reviews" value={view.counts.reviews} />
           <Stat label="Lists" value={view.counts.lists} />
-          <Stat label="Followers" value={view.counts.followers} />
+          <Stat
+            label="Followers"
+            value={view.counts.followers}
+            onPress={() => router.push(profileNetworkHref(view.username, 'followers'))}
+          />
+          <Stat
+            label="Following"
+            value={view.counts.following}
+            onPress={() => router.push(profileNetworkHref(view.username, 'following'))}
+          />
         </View>
       </Card>
 

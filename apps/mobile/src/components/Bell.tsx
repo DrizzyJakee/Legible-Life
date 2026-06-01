@@ -56,7 +56,13 @@ function UnreadBadge({ token }: { token: string }): React.JSX.Element | null {
  * Reads SessionContext directly (null-safe) so it renders in the provider-less
  * tab-shell test; the badge query only mounts when a token exists.
  */
-export function Bell() {
+export function Bell({
+  surface = true,
+  marginRight = tokens.spacing.md,
+}: {
+  surface?: boolean;
+  marginRight?: number;
+} = {}) {
   const ctx = useContext(SessionContext);
   const token = ctx?.session?.access_token ?? null;
   const router = useRouter();
@@ -70,10 +76,10 @@ export function Bell() {
         width: 36,
         height: 36,
         borderRadius: tokens.radius.pill,
-        backgroundColor: tokens.color.surface,
+        backgroundColor: surface ? tokens.color.surface : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: tokens.spacing.md,
+        marginRight,
       }}
     >
       <Icon name="bell" size={22} color={tokens.color.text} />

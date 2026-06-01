@@ -9,22 +9,22 @@ import { tokens } from './index';
  */
 describe('design tokens', () => {
   it('maps the stable base colors to the final brand board', () => {
-    expect(tokens.color.background).toBe('#F7F2EB');
+    expect(tokens.color.background).toBe('#F6F1EA');
     expect(tokens.color.surface).toBe('#FFFBF5');
     expect(tokens.color.surfaceMuted).toBe('#D9D4CC');
-    expect(tokens.color.text).toBe('#1F1F1F');
-    expect(tokens.color.textMuted).toBe('#A9A39A');
-    expect(tokens.color.accent).toBe('#E07A5F');
+    expect(tokens.color.text).toBe('#1E1E1E');
+    expect(tokens.color.textMuted).toBe('#ADA8A1');
+    expect(tokens.color.accent).toBe('#E1644A');
     expect(tokens.color.accentDark).toBe('#B85C45');
     expect(tokens.color.border).toBe('#D9D4CC');
     expect(tokens.color.gold).toBe('#B88A3A');
   });
 
   it('exposes named colors from the brand asset board', () => {
-    expect(tokens.color.brand.cream).toBe('#F7F2EB');
-    expect(tokens.color.brand.terracotta).toBe('#E07A5F');
-    expect(tokens.color.brand.charcoal).toBe('#1F1F1F');
-    expect(tokens.color.brand.warmGray).toBe('#A9A39A');
+    expect(tokens.color.brand.cream).toBe('#F6F1EA');
+    expect(tokens.color.brand.terracotta).toBe('#E1644A');
+    expect(tokens.color.brand.charcoal).toBe('#1E1E1E');
+    expect(tokens.color.brand.warmGray).toBe('#ADA8A1');
     expect(tokens.color.brand.mutedNeutral).toBe('#D9D4CC');
   });
 

@@ -120,6 +120,8 @@ export interface RankingSummary {
   creator: PublicProfile;
   coverImageUrl?: string;
   previewItems: ItemPreview[];
+  /** Total ranked items in the list, when the endpoint can provide it. */
+  itemCount?: number;
   category?: Category;
   visibility: Visibility;
   counts: RankingCounts;

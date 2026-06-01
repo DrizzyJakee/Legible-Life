@@ -10,9 +10,10 @@ import type { SessionState } from '../auth/SessionProvider';
 import { useSession } from '../auth/useSession';
 
 // Override the global expo-router mock so this screen reads a concrete id.
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'e1' }),
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
 }));
 jest.mock('../auth/useSession', () => ({ useSession: jest.fn() }));
 jest.mock('../api/feed', () => ({ fetchPost: jest.fn() }));
@@ -85,6 +86,26 @@ const post: PostDetail = {
   ],
 };
 
+const rankingPost: PostDetail = {
+  id: 'e1',
+  type: 'ranking',
+  actor: jake,
+  createdAt: '2026-05-29T12:00:00.000Z',
+  visibility: 'public',
+  payload: {
+    rankingId: 'rk1',
+    title: 'Best Sci-Fi Movies',
+    previewItemTitles: ['Dune', 'Arrival'],
+    itemCount: 2,
+  },
+  counts: { likes: 3, comments: 0, saves: 1 },
+  viewerState: { liked: false, saved: false, commented: false },
+  reviewText: null,
+  likedBy: [],
+  friendRatings: [],
+  comments: [],
+};
+
 function withQuery(node: ReactNode): React.JSX.Element {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
@@ -115,6 +136,18 @@ describe('post detail (G1 / P5h)', () => {
     expect(getByTestId('friend-ratings')).toBeTruthy();
     expect(getByTestId('post-save')).toBeTruthy();
     expect(getByTestId('post-rate-too')).toBeTruthy();
+  });
+
+  it('renders ranking posts as a list preview with a list-detail action', async () => {
+    mockedFetchPost.mockResolvedValueOnce(rankingPost);
+    const { getByText, getByTestId, queryByText } = render(withQuery(<PostDetailScreen />));
+    await waitFor(() => expect(getByTestId('post-ranking-card')).toBeTruthy());
+    expect(getByText('Best Sci-Fi Movies')).toBeTruthy();
+    expect(getByText('2 items')).toBeTruthy();
+    expect(getByText('Dune · Arrival')).toBeTruthy();
+    expect(queryByText('ranking post')).toBeNull();
+    fireEvent.press(getByTestId('post-view-list'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/lists/[id]', params: { id: 'rk1' } });
   });
 });
 

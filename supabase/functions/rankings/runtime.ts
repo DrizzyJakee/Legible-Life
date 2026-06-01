@@ -130,6 +130,14 @@ export function makeRankingsDbGateway(client: SupabaseClient): RankingsDbGateway
     }));
   }
 
+  async function rankingItemCount(rankingId: string): Promise<number> {
+    const { count } = await client
+      .from('ranking_items')
+      .select('id', { count: 'exact', head: true })
+      .eq('ranking_id', rankingId);
+    return count ?? 0;
+  }
+
   async function rankingCounts(rankingId: string): Promise<{ saves: number; comments: number }> {
     const { count: saves } = await client
       .from('saves')
@@ -169,7 +177,11 @@ export function makeRankingsDbGateway(client: SupabaseClient): RankingsDbGateway
         .select('id, username, display_name, avatar_url, is_creator')
         .eq('id', r.user_id)
         .maybeSingle();
-      const counts = await rankingCounts(id);
+      const [counts, itemCount, items] = await Promise.all([
+        rankingCounts(id),
+        rankingItemCount(id),
+        previewItems(id),
+      ]);
       out.push({
         id: r.id,
         title: r.title,
@@ -182,7 +194,8 @@ export function makeRankingsDbGateway(client: SupabaseClient): RankingsDbGateway
           },
         ),
         ...(r.cover_image_url ? { coverImageUrl: r.cover_image_url } : {}),
-        previewItems: await previewItems(id),
+        previewItems: items,
+        itemCount,
         ...(r.category ? { category: r.category } : {}),
         visibility: r.visibility,
         counts: { ...counts, shares: 0 },

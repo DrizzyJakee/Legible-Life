@@ -14,6 +14,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   captor,
@@ -25,14 +26,15 @@ import {
 import { likePost, savePost, unlikePost, unsave } from '../../src/api/engagement';
 import { fetchFeed } from '../../src/api/feed';
 import { useSession } from '../../src/auth/useSession';
+import { Bell } from '../../src/components/Bell';
 import { FeedCard } from '../../src/components/FeedCard';
 import { postHref, rateHref } from '../../src/routes';
-import { SegmentedTabs } from '../../src/ui';
+import { Logo, SegmentedTabs } from '../../src/ui';
 
 const TABS: ReadonlyArray<{ key: FeedTab; label: string }> = [
   { key: 'friends', label: 'Friends' },
   { key: 'following', label: 'Following' },
-  { key: 'fyp', label: 'FYP' },
+  { key: 'fyp', label: 'For You' },
 ];
 
 interface FeedInfinite {
@@ -70,6 +72,7 @@ export default function HomeTab(): React.JSX.Element {
   const router = useRouter();
   const qc = useQueryClient();
   const [tab, setTab] = useState<FeedTab>('friends');
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     emitFeedSessionStarted(captor, { tab });
@@ -156,17 +159,29 @@ export default function HomeTab(): React.JSX.Element {
     <View style={{ flex: 1, backgroundColor: tokens.color.background }}>
       <View
         style={{
-          paddingHorizontal: tokens.spacing.md,
-          borderBottomWidth: 1,
-          borderBottomColor: tokens.color.divider,
+          paddingTop: insets.top + tokens.spacing.md,
+          paddingHorizontal: tokens.spacing.lg,
+          paddingBottom: tokens.spacing.md,
+          gap: tokens.spacing.lg,
         }}
       >
-        <SegmentedTabs variant="underline" segments={TABS} value={tab} onChange={setTab} />
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <Logo size={34} />
+          <Bell surface={false} marginRight={0} />
+        </View>
+        <SegmentedTabs variant="pill" segments={TABS} value={tab} onChange={setTab} />
       </View>
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}
-        contentContainerStyle={{ padding: tokens.spacing.md, gap: tokens.spacing.md }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: tokens.spacing.lg,
+          paddingBottom: 96 + insets.bottom,
+          gap: tokens.spacing.lg,
+        }}
         renderItem={({ item }) => (
           <FeedCard
             item={item}
@@ -187,7 +202,11 @@ export default function HomeTab(): React.JSX.Element {
           ) : (
             <Text
               testID="feed-empty"
-              style={{ color: tokens.color.textMuted, textAlign: 'center' }}
+              style={{
+                color: tokens.color.textMuted,
+                textAlign: 'center',
+                paddingTop: tokens.spacing.xl,
+              }}
             >
               Nothing here yet. Follow some people or add friends to fill your feed.
             </Text>

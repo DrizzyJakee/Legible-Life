@@ -1,106 +1,107 @@
-// The Legible Life logo (design-refresh U3): the final brand-board mark (four
-// ledger bars + two right quadrants) plus the two-tone "Legible Life" wordmark.
-// `mark` renders the glyph alone, `wordmark` renders a horizontal lockup, and
-// `stacked` renders the centered app/opening lockup with the dot motif.
-// Approximated as react-native-svg from the supplied mockups - no licensed asset.
+// Legible Life brandmarks from the supplied brandmark asset pack. Assets are
+// copied into apps/mobile/assets/brandmarks as RN @1x/@2x/@3x image sets so
+// Metro can resolve them from inside the app package.
 
 import { tokens } from '@legible/ui';
-import { Text, View } from 'react-native';
-import { Path, Rect, Svg } from 'react-native-svg';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 
 export interface LogoProps {
-  /** Height of the mark in px (the wordmark scales its text to match). */
+  /** Height of the mark in px. Lockups derive their rendered size from this. */
   size?: number;
   variant?: 'wordmark' | 'mark' | 'stacked';
   tone?: 'color' | 'mono' | 'reversed';
   showDot?: boolean;
 }
 
-function markColors(tone: LogoProps['tone'] = 'color'): {
-  bars: string;
-  upper: string;
-  lower: string;
-  dot: string;
-} {
-  if (tone === 'mono') {
-    return {
-      bars: tokens.color.text,
-      upper: tokens.color.text,
-      lower: tokens.color.text,
-      dot: tokens.color.text,
-    };
-  }
-  if (tone === 'reversed') {
-    return {
-      bars: tokens.color.onAccent,
-      upper: tokens.color.onAccent,
-      lower: tokens.color.onAccent,
-      dot: tokens.color.accent,
-    };
-  }
-  return {
-    bars: tokens.color.text,
-    upper: tokens.color.accent,
-    lower: tokens.color.text,
-    dot: tokens.color.accent,
-  };
-}
+const brandmark =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('../../assets/brandmarks/LegibleLifeBrandmark.png') as number;
+const logoHorizontal =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('../../assets/brandmarks/LegibleLifeLogoHorizontal.png') as number;
+const logoStacked =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('../../assets/brandmarks/LegibleLifeLogoStacked.png') as number;
+const logoMonoDark =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('../../assets/brandmarks/LegibleLifeMonoDark.png') as number;
+const logoReversed =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('../../assets/brandmarks/LegibleLifeLogoReversed.png') as number;
 
-export function LogoMark({
-  size = 32,
-  tone = 'color',
-}: {
-  size?: number;
-  tone?: LogoProps['tone'];
-}): React.JSX.Element {
-  const color = markColors(tone);
-  return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityRole="image">
-      <Rect fill={color.bars} x={10} y={13} width={17} height={6} rx={3} />
-      <Rect fill={color.bars} x={7} y={25} width={20} height={6} rx={3} />
-      <Rect fill={color.bars} x={7} y={37} width={20} height={6} rx={3} />
-      <Path fill={color.bars} d="M10 49h17v6H16a6 6 0 01-6-6z" />
-      <Path fill={color.upper} d="M34 10h9c11.6 0 21 9.4 21 21v9H34z" />
-      <Path fill={color.lower} d="M34 46h30v2c0 8.8-7.2 16-16 16H34z" />
-    </Svg>
-  );
-}
+const ASPECT = {
+  mark: 64 / 67,
+  horizontal: 180 / 48,
+  stacked: 110 / 83,
+  mono: 160 / 38,
+  reversed: 190 / 59,
+} as const;
 
-function Dot({ color }: { color: string }): React.JSX.Element {
+function Dot(): React.JSX.Element {
   return (
     <View
+      testID="brand-logo-dot"
       style={{
         width: 7,
         height: 7,
         borderRadius: tokens.radius.pill,
-        backgroundColor: color,
+        backgroundColor: tokens.color.accent,
       }}
     />
   );
 }
 
-function WordmarkText({
-  size,
-  tone,
+export function LogoMark({
+  size = 32,
 }: {
-  size: number;
-  tone: LogoProps['tone'];
+  size?: number;
+  tone?: LogoProps['tone'];
 }): React.JSX.Element {
-  const textColor = tone === 'reversed' ? tokens.color.onAccent : tokens.color.text;
-  const accentColor = tone === 'mono' || tone === 'reversed' ? textColor : tokens.color.accent;
   return (
-    <Text
-      style={{
-        fontFamily: tokens.fontFamily.semibold,
-        fontWeight: tokens.fontWeight.semibold,
-        fontSize: size,
-        color: textColor,
-      }}
-    >
-      Legible
-      <Text style={{ color: accentColor }}> Life</Text>
-    </Text>
+    <Image
+      accessibilityLabel="Legible Life"
+      accessibilityRole="image"
+      contentFit="contain"
+      source={brandmark}
+      testID="brand-logo-mark"
+      style={{ width: size * ASPECT.mark, height: size }}
+    />
   );
+}
+
+function LockupImage({
+  aspect,
+  height,
+  source,
+  testID,
+}: {
+  aspect: number;
+  height: number;
+  source: number;
+  testID: string;
+}): React.JSX.Element {
+  return (
+    <Image
+      contentFit="contain"
+      source={source}
+      testID={testID}
+      style={{ width: height * aspect, height }}
+    />
+  );
+}
+
+function horizontalAsset(tone: LogoProps['tone']): {
+  aspect: number;
+  source: number;
+} {
+  if (tone === 'mono') {
+    return { aspect: ASPECT.mono, source: logoMonoDark };
+  }
+  if (tone === 'reversed') {
+    return { aspect: ASPECT.reversed, source: logoReversed };
+  }
+  return { aspect: ASPECT.horizontal, source: logoHorizontal };
 }
 
 export function Logo({
@@ -112,27 +113,35 @@ export function Logo({
   if (variant === 'mark') {
     return <LogoMark size={size} tone={tone} />;
   }
+
   if (variant === 'stacked') {
+    const height = size * 1.65;
     return (
       <View
-        accessibilityRole="header"
         accessibilityLabel="Legible Life"
+        accessibilityRole="header"
         style={{ alignItems: 'center', gap: tokens.spacing.sm }}
       >
-        <LogoMark size={size} tone={tone} />
-        <WordmarkText size={size * 0.42} tone={tone} />
-        {showDot ? <Dot color={markColors(tone).dot} /> : null}
+        <LockupImage
+          aspect={ASPECT.stacked}
+          height={height}
+          source={logoStacked}
+          testID="brand-logo-stacked"
+        />
+        {showDot ? <Dot /> : null}
       </View>
     );
   }
+
+  const lockup = horizontalAsset(tone);
   return (
-    <View
-      accessibilityRole="header"
-      accessibilityLabel="Legible Life"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.sm }}
-    >
-      <LogoMark size={size} tone={tone} />
-      <WordmarkText size={size * 0.72} tone={tone} />
+    <View accessibilityLabel="Legible Life" accessibilityRole="header">
+      <LockupImage
+        aspect={lockup.aspect}
+        height={size}
+        source={lockup.source}
+        testID="brand-logo-wordmark"
+      />
     </View>
   );
 }

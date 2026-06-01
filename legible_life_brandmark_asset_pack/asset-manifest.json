@@ -1,0 +1,22 @@
+{
+  "assetCatalog": "LegibleLifeBrandAssets.xcassets",
+  "images": [
+    "LegibleLifeLogoHorizontal",
+    "LegibleLifeLogoStacked",
+    "LegibleLifeBrandmark",
+    "LegibleLifeWordmark",
+    "LegibleLifeAppIconLight",
+    "LegibleLifeAppIconDark",
+    "LegibleLifeMonoDark",
+    "LegibleLifeLogoReversed",
+    "LegibleLifeFavicon"
+  ],
+  "appIconSet": "LegibleLifeAppIcon.appiconset",
+  "colors": [
+    "LLCream",
+    "LLTerracotta",
+    "LLCharcoal",
+    "LLWarmGray",
+    "LLMutedNeutral"
+  ]
+}

@@ -24,6 +24,14 @@ export interface ProfileSummary {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  bio?: string | null;
+  isCreator?: boolean;
+  counts?: {
+    ratings: number;
+    lists: number;
+  };
+  viewerIsFollowing?: boolean;
+  followsViewer?: boolean;
 }
 
 /** An incoming pending friend request (for the addressee to accept/reject). */
@@ -45,9 +53,12 @@ export interface SocialDbGateway {
   /** Pending requests where `userId` is the addressee. */
   listIncomingRequests(userId: string): Promise<FriendRequestSummary[]>;
   // follows
+  getProfileByUsername(username: string): Promise<ProfileSummary | null>;
   follow(followerId: string, followingId: string): Promise<void>;
   unfollow(followerId: string, followingId: string): Promise<void>;
-  listFollowing(userId: string): Promise<ProfileSummary[]>;
+  removeFollower(ownerId: string, followerId: string): Promise<void>;
+  listFollowers(userId: string, viewerId: string): Promise<ProfileSummary[]>;
+  listFollowing(userId: string, viewerId: string): Promise<ProfileSummary[]>;
   // suggestions
   suggestions(viewerId: string, max: number): Promise<SuggestionResult[]>;
   // block / mute

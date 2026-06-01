@@ -57,7 +57,7 @@ describe('tab shell (P1f)', () => {
       refreshProfile: jest.fn(async () => {}),
     });
     const { getByTestId, queryByTestId } = render(<TabsLayout />);
-    expect(getByTestId('redirect').props.children).toBe('/(auth)/welcome');
+    expect(getByTestId('redirect').props.children).toBe('/welcome');
     expect(queryByTestId('mock-tabs')).toBeNull();
   });
 });

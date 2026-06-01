@@ -3,7 +3,12 @@
 // as `avatarMediaAssetId` on PATCH /me/profile. The live PUT is exercised by
 // `M-auth-e2e`; the automated gate only typechecks this glue.
 
-import type { AcceptedUploadMimeType, MediaAsset, MediaUploadUrlResponse } from '@legible/types';
+import type {
+  AcceptedUploadMimeType,
+  MediaAsset,
+  MediaAttachmentTarget,
+  MediaUploadUrlResponse,
+} from '@legible/types';
 
 import { apiFetch } from './client';
 
@@ -14,6 +19,7 @@ export interface LocalImage {
   fileName?: string;
   width?: number;
   height?: number;
+  intendedTargetType?: MediaAttachmentTarget;
 }
 
 export async function uploadImageAsset(token: string, image: LocalImage): Promise<MediaAsset> {
@@ -23,7 +29,7 @@ export async function uploadImageAsset(token: string, image: LocalImage): Promis
       filename: image.fileName ?? 'upload.jpg',
       mimeType: image.mimeType,
       byteSize: image.byteSize,
-      intendedTargetType: 'profile',
+      intendedTargetType: image.intendedTargetType ?? 'profile',
     }),
   });
 

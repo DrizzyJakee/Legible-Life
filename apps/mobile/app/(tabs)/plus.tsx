@@ -1,144 +1,149 @@
-// The `+` tab: item search → rate. Reuses the Phase 3 `items` search (trigram
-// over the local catalog); tapping a result opens the rate-compose screen with
-// the item pre-filled (project P5p). Full five-tab Search (incl. external
-// fallback) is Phase 6; this is the minimal rate-flow entry.
-
 import { tokens } from '@legible/ui';
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { searchItems } from '../../src/api/items';
-import { useSession } from '../../src/auth/useSession';
-import { ScreenContainer } from '../../src/components/forms';
-import { createPickerHref, listNewHref, rateHref } from '../../src/routes';
-import { Card, Icon, TextField } from '../../src/ui';
+import { Bell } from '../../src/components/Bell';
+import { createPickerHref, listNewHref } from '../../src/routes';
+import { Icon, type IconName, Logo } from '../../src/ui';
 
-function ViewIcon({ name }: { name: 'star' | 'lists' | 'camera' }): React.JSX.Element {
+function ActionIcon({ name }: { name: IconName }): React.JSX.Element {
   return (
     <View
       style={{
-        width: 44,
-        height: 44,
+        width: 78,
+        height: 78,
         borderRadius: tokens.radius.pill,
-        backgroundColor: tokens.color.accentSoft,
+        backgroundColor: '#F8EFE8',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Icon name={name} size={22} color={tokens.color.accent} />
+      <Icon name={name} size={36} color={tokens.color.accentDark} weight={2.25} />
     </View>
   );
 }
 
-export default function PlusTab(): React.JSX.Element {
-  const { session } = useSession();
-  const token = session?.access_token ?? '';
-  const router = useRouter();
-  const [q, setQ] = useState('');
-  const query = q.trim();
-
-  const search = useQuery({
-    queryKey: ['item-search', query],
-    enabled: Boolean(session) && query.length >= 2,
-    queryFn: () => searchItems(token, query),
-  });
-  const results = search.data ?? [];
-
+function CreateActionCard({
+  body,
+  icon,
+  onPress,
+  testID,
+  title,
+}: {
+  body: string;
+  icon: IconName;
+  onPress: () => void;
+  testID: string;
+  title: string;
+}): React.JSX.Element {
   return (
-    <ScreenContainer>
-      <Text
-        style={{
-          color: tokens.color.text,
-          fontFamily: tokens.fontFamily.bold,
-          fontSize: tokens.fontSize.xxl,
-          fontWeight: tokens.fontWeight.bold,
-        }}
-      >
-        Create what matters
-      </Text>
-      <Text style={{ color: tokens.color.textMuted, lineHeight: 22 }}>
-        Rate, review, and share the things you love with the people you trust.
-      </Text>
-      <Card
-        testID="create-rate-option"
-        onPress={() => router.push(createPickerHref('rate'))}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.md }}
-      >
-        <ViewIcon name="star" />
-        <Text style={{ flex: 1, color: tokens.color.text, fontFamily: tokens.fontFamily.semibold }}>
-          Rate Something
-        </Text>
-        <Icon name="chevron-right" size={18} color={tokens.color.textMuted} />
-      </Card>
-      <Card
-        testID="create-list-option"
-        onPress={() => router.push(listNewHref())}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.md }}
-      >
-        <ViewIcon name="lists" />
-        <Text style={{ flex: 1, color: tokens.color.text, fontFamily: tokens.fontFamily.semibold }}>
-          Create a List
-        </Text>
-        <Icon name="chevron-right" size={18} color={tokens.color.textMuted} />
-      </Card>
-      <Card
-        testID="create-photo-option"
-        onPress={() => router.push(createPickerHref('photo'))}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.md }}
-      >
-        <ViewIcon name="camera" />
-        <Text style={{ flex: 1, color: tokens.color.text, fontFamily: tokens.fontFamily.semibold }}>
-          Add a Photo Memory
-        </Text>
-        <Icon name="chevron-right" size={18} color={tokens.color.textMuted} />
-      </Card>
-      <TextField
-        icon="search"
-        placeholder="Search movies, shows, albums, books..."
-        value={q}
-        onChangeText={setQ}
-        testID="item-search-input"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      {results.map((item) => (
-        <Pressable
-          key={item.id}
-          testID={`item-${item.id}`}
-          accessibilityRole="button"
-          onPress={() =>
-            router.push(
-              rateHref({
-                itemId: item.id,
-                itemTitle: item.title,
-                itemCategory: item.category,
-                itemSubtitle: item.subtitle,
-              }),
-            )
-          }
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      testID={testID}
+      style={{
+        minHeight: 132,
+        borderRadius: tokens.radius.xl,
+        backgroundColor: tokens.color.surface,
+        borderWidth: 1,
+        borderColor: 'rgba(217,212,204,0.42)',
+        paddingHorizontal: tokens.spacing.lg,
+        paddingVertical: tokens.spacing.lg,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: tokens.spacing.xl,
+        ...tokens.elevation.card,
+      }}
+    >
+      <ActionIcon name={icon} />
+      <View style={{ flex: 1, gap: tokens.spacing.sm }}>
+        <Text
           style={{
-            paddingVertical: tokens.spacing.sm,
-            borderBottomWidth: 1,
-            borderBottomColor: tokens.color.border,
+            color: tokens.color.text,
+            fontFamily: tokens.fontFamily.bold,
+            fontSize: tokens.fontSize.xl,
+            fontWeight: tokens.fontWeight.bold,
+            lineHeight: 27,
           }}
         >
-          <Text style={{ color: tokens.color.text, fontWeight: tokens.fontWeight.medium }}>
-            {item.title}
-          </Text>
-          {item.subtitle ? (
-            <Text style={{ color: tokens.color.textMuted, fontSize: tokens.fontSize.sm }}>
-              {item.subtitle}
-            </Text>
-          ) : null}
-        </Pressable>
-      ))}
-      {query.length >= 2 && results.length === 0 && !search.isLoading ? (
-        <Text testID="item-search-empty" style={{ color: tokens.color.textMuted }}>
-          No matches yet. (Custom-item creation + full search land in Phase 6.)
+          {title}
         </Text>
-      ) : null}
-    </ScreenContainer>
+        <Text
+          style={{
+            color: '#5F646B',
+            fontFamily: tokens.fontFamily.medium,
+            fontSize: tokens.fontSize.md,
+            fontWeight: tokens.fontWeight.medium,
+            lineHeight: 26,
+          }}
+        >
+          {body}
+        </Text>
+      </View>
+      <Icon name="chevron-right" size={30} color={tokens.color.accentDark} weight={2.4} />
+    </Pressable>
+  );
+}
+
+export default function PlusTab(): React.JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: tokens.color.background }}
+      contentContainerStyle={{
+        paddingHorizontal: tokens.spacing.xl,
+        paddingTop: insets.top + tokens.spacing.xl,
+        paddingBottom: insets.bottom + 118,
+      }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View
+        style={{
+          gap: tokens.spacing.xxxl,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Logo size={36} showDot={false} />
+          <Bell surface={false} marginRight={0} />
+        </View>
+
+        <View style={{ gap: tokens.spacing.lg }}>
+          <Text
+            style={{
+              color: tokens.color.text,
+              fontFamily: tokens.fontFamily.bold,
+              fontSize: tokens.fontSize.xxl,
+              fontWeight: tokens.fontWeight.bold,
+              lineHeight: 34,
+            }}
+          >
+            What would you like to do?
+          </Text>
+          <CreateActionCard
+            body={"Rate something you've experienced and share your thoughts."}
+            icon="star-filled"
+            onPress={() => router.push(createPickerHref('rate'))}
+            testID="create-rate-option"
+            title="Rate"
+          />
+          <CreateActionCard
+            body={'Create a custom list for your favorite things, places, books and more.'}
+            icon="bookmark"
+            onPress={() => router.push(listNewHref())}
+            testID="create-list-option"
+            title="List"
+          />
+        </View>
+      </View>
+    </ScrollView>
   );
 }

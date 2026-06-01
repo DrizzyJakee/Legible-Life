@@ -39,12 +39,14 @@ jest.mock('expo-router', () => {
       ReactInner.createElement(View, { testID: 'mock-tabs-screens' }, children),
     );
   };
-  const Screen = ({ name, options }: any) =>
-    ReactInner.createElement(
+  const Screen = ({ name, options }: any) => {
+    if (options?.href === null) return null;
+    return ReactInner.createElement(
       Text,
       { testID: `mock-tab-screen-${name}` },
       options?.tabBarLabel ?? options?.title ?? name,
     );
+  };
   const Tabs = Object.assign(TabsBase, { Screen });
   const Stack = ({ children }: any) =>
     ReactInner.createElement(View, { testID: 'mock-stack' }, children);

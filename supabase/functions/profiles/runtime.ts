@@ -91,7 +91,9 @@ async function hydrateRankingSummaries(
     .in('ranking_id', ids)
     .order('position', { ascending: true });
   const previewMap = new Map<string, Any[]>();
+  const itemCountMap = new Map<string, number>();
   for (const row of (ri ?? []) as Any[]) {
+    itemCountMap.set(row.ranking_id, (itemCountMap.get(row.ranking_id) ?? 0) + 1);
     const arr = previewMap.get(row.ranking_id) ?? [];
     if (arr.length < 4 && row.items) {
       arr.push({
@@ -127,6 +129,7 @@ async function hydrateRankingSummaries(
       creator,
       ...(rk.cover_image_url ? { coverImageUrl: rk.cover_image_url } : {}),
       previewItems: previewMap.get(lr.id) ?? [],
+      itemCount: itemCountMap.get(lr.id) ?? 0,
       ...(rk.category ? { category: rk.category } : {}),
       visibility: rk.visibility,
       counts: { saves, comments, shares: 0 },
