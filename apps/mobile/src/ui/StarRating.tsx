@@ -1,9 +1,12 @@
-// Star row primitive (design-refresh U5 + feature continuous-rating-scale): renders
-// `value` (0..max, any 0.1 step) as PARTIAL-FILL stars — a width-clipped row of
-// filled stars over a base row of empty stars — so 4.7 reads as ~94% fill, not a
-// half-step snap. Read-only display by default; pass `showValue` to show the
-// one-decimal number beside the stars; pass `onRate` to make it a drag/tap input
-// (the Create/Rate screen, U24) that reports the nearest 0.1.
+// Star row primitive (design-refresh U5 + features continuous-rating-scale /
+// rating-precise-entry): renders `value` (0..max) as PARTIAL-FILL stars — a
+// width-clipped row of filled stars over a base row of empty stars — so 4.82 reads
+// as ~96% fill, not a half-step snap. Read-only display by default; pass `showValue`
+// to show the number beside the stars (via `formatRating`: ≥1 decimal, a 2nd only
+// when non-zero); pass `onRate` to make it a drag/tap input that reports the nearest
+// 0.1. Drag math reads ABSOLUTE `pageX` minus the row's measured window-left, so the
+// value tracks the finger across the whole row (RN reports `locationX` relative to
+// the star glyph under the finger, which made a slow drag undershoot).
 
 import { tokens } from '@legible/ui';
 import { useRef } from 'react';
@@ -35,6 +38,17 @@ export function ratingFromX(localX: number, rowWidth: number, max = 5): number {
   return roundToTenth((localX / rowWidth) * max, max);
 }
 
+/**
+ * Format a rating for display: always ≥1 decimal, and a 2nd decimal only when it is
+ * non-zero — so `5 → "5.0"`, `4.8 → "4.8"`, `4.82 → "4.82"`, `0 → "0.0"`. Keeps
+ * existing one-decimal renders byte-identical while showing typed 0.01-precision
+ * values in full. Exported so call sites and tests share one source of truth.
+ */
+export function formatRating(n: number): string {
+  const r = Math.round(n * 100) / 100;
+  return Math.round(r * 100) % 10 === 0 ? r.toFixed(1) : r.toFixed(2);
+}
+
 export interface StarRatingProps {
   value: number;
   max?: number;
@@ -42,7 +56,7 @@ export interface StarRatingProps {
   color?: string;
   /** When given, the row is a drag/tap input that reports the nearest-0.1 value. */
   onRate?: (value: number) => void;
-  /** Show the one-decimal numeric value (e.g. "4.7") beside the stars. */
+  /** Show the formatted value beside the stars (`formatRating`: ≥1 decimal, a 2nd only when non-zero, e.g. "4.82"). */
   showValue?: boolean;
   testID?: string;
 }
@@ -61,13 +75,25 @@ export function StarRating({
   // Round to 2dp so float error (e.g. 4.7/5*100 = 94.00000000000001) doesn't leak
   // into the width string; 0.1 steps over a 0–5 scale land on clean values.
   const fillPct = Number(((clamped / max) * 100).toFixed(2));
-  const display = clamped.toFixed(1);
+  const display = formatRating(clamped);
   const widthRef = useRef(0);
+  const leftRef = useRef(0);
+  const viewRef = useRef<View>(null);
   const positions = Array.from({ length: max }, (_, i) => i);
 
+  // Cache the row's window-left so drag math can use absolute `pageX`. `measureInWindow`
+  // is a native method (absent under jest) — guard it; tests drive `pageX` with left 0.
+  function measureRow(): void {
+    const node = viewRef.current;
+    if (node && typeof node.measureInWindow === 'function') {
+      node.measureInWindow((x) => {
+        leftRef.current = x;
+      });
+    }
+  }
   function rateAt(evt: GestureResponderEvent): void {
     if (!onRate) return;
-    onRate(ratingFromX(evt.nativeEvent.locationX, widthRef.current, max));
+    onRate(ratingFromX(evt.nativeEvent.pageX - leftRef.current, widthRef.current, max));
   }
   function adjust(delta: number): void {
     if (!onRate) return;
@@ -78,6 +104,7 @@ export function StarRating({
   // width proportional to the value, so any 0.1 step renders as a partial star.
   const starStack = (
     <View
+      ref={viewRef}
       testID={testID ? `${testID}-stars` : undefined}
       accessibilityRole={onRate ? 'adjustable' : 'image'}
       accessibilityLabel={onRate ? 'Your rating' : `${display} of ${max} stars`}
@@ -103,12 +130,20 @@ export function StarRating({
         onRate
           ? (e: LayoutChangeEvent) => {
               widthRef.current = e.nativeEvent.layout.width;
+              measureRow();
             }
           : undefined
       }
       onStartShouldSetResponder={onRate ? () => true : undefined}
       onMoveShouldSetResponder={onRate ? () => true : undefined}
-      onResponderGrant={onRate ? rateAt : undefined}
+      onResponderGrant={
+        onRate
+          ? (evt: GestureResponderEvent) => {
+              measureRow(); // refresh window-left in case the sheet repositioned
+              rateAt(evt);
+            }
+          : undefined
+      }
       onResponderMove={onRate ? rateAt : undefined}
       style={{ alignSelf: 'flex-start' }}
     >

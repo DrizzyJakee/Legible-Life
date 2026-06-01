@@ -1,9 +1,5 @@
 ---
-active:
-  feature: features/rating-precise-entry
-  stage: plan  # scope | plan | goal | handoff
-  turn: 0
-  last_update: 2026-05-31T18:45:00Z
+active: null  # no feature in flight — last handoff: rating-precise-entry @ 2026-05-31T19:30:00Z. Pick the next via NEXT_SESSION's paste-prompt.
 ---
 
 # CURRENT
@@ -12,14 +8,14 @@ Always-current pointer to in-flight work. Every slash command updates this. A br
 
 ## Active work
 
-**None in flight.** `features/signup-identity-onboarding` handed off 2026-05-31 (the third
-cross-cutting feature done today, alongside `ui-ux-design-refresh` and
-`continuous-rating-scale`). Pick the next session's work from
-`features/signup-identity-onboarding/NEXT_SESSION.md` → Next Paste-Prompt: either the durable
-`seed.sql` auth-user fix (`/scope-feature seed-auth-user-fix`, separately offered) or resume the
-roadmap at **Phase 11 (privacy/safety/moderation)** via `/autopilot 11`.
+**None in flight.** `features/rating-precise-entry` handed off 2026-05-31 (verifier 14/14 PASS +
+diff-reviewer PASS) — the fourth cross-cutting feature done today. Next session: resume the roadmap
+at **Phase 11 (privacy/safety/moderation)** via `/autopilot 11` (the durable `seed.sql` auth-user
+fix is already done). See `features/rating-precise-entry/NEXT_SESSION.md` → Next Paste-Prompt.
 
-_Just handed off (done 2026-05-31): **features/signup-identity-onboarding** (`@handle` + display
+_Just handed off (done 2026-05-31): **features/rating-precise-entry** (drag fix via absolute pageX +
+editable 2-decimal rating; RP1–RP12; verifier 14/14 PASS + diff-reviewer PASS; reverses
+"two-decimal OUT"), **features/signup-identity-onboarding** (`@handle` + display
 name; SI1–SI11; handoff verifier 12/12 PASS + diff-reviewer PASS; additive — no migration / no
 `_shared` re-vendor), **features/ui-ux-design-refresh** (U1–U25; verifier
 9/9 + diff-reviewer PASS; 3rd-attempt handoff after concurrent-session churn) and
@@ -54,6 +50,16 @@ M-siwa-device, **M-push-device** (gated on B-eas-dev-build + **B-apns-credential
 
 ## Completed today
 
+- **features/rating-precise-entry** — done 2026-05-31T19:30:00Z (12/12 RP1–RP12; **not a numbered
+  ROADMAP phase** — cross-cutting rating UX/precision). Handoff verifier **14/14 PASS** (mobile 138,
+  validators 182, all 11 fns boot, db:reset 34 migrations, both DB asserts, prettier clean) +
+  diff-reviewer **PASS** (no findings). Fixes the `StarRating` drag glitch (absolute `pageX` −
+  measured row window-left; still snaps 0.1; right-edge→5.0) and makes the `X/5` readout tap-to-edit
+  to **2 decimals** (e.g. 4.82) — **reverses continuous-rating-scale's "two-decimal OUT"**. Validator
+  `0.1`→`0.01` float-tolerant + `_shared` re-vendor; migration `numeric(3,1)`→`numeric(3,2)` + new
+  `db:assert-rating-precision`; shared `formatRating` (≥1 dp, 2nd only if non-zero) covers feed/post/Top-5
+  via `showValue` (no edits there). Driven unattended (scope→plan→goal, plan gate auto-approved). Recorded
+  in PROJECT_STATE/DECISIONS/KNOWN_GOTCHAS. Open manual: M-supabase-services-up, M-drag-accuracy, M-precise-entry-e2e.
 - **features/signup-identity-onboarding** — done 2026-05-31T18:10:00Z (11/11 SI1–SI11; **not a
   numbered ROADMAP phase** — cross-cutting onboarding/identity). Handoff verifier **12/12 PASS**
   (validators 179, mobile 16 suites/128, check:vendor-sync 44 in sync, all 11 fns boot, db:reset
@@ -127,6 +133,8 @@ M-siwa-device, **M-push-device** (gated on B-eas-dev-build + **B-apns-credential
 
 Newest first. Each line: `<ISO timestamp> — <command> — <feature> — <one-line summary>`. Append-only; do not rewrite older entries.
 
+- 2026-05-31T19:30:00Z — /handoff — features/rating-precise-entry — done; verified; reviewed. **Handoff verifier re-ran all 14 VERIFY commands → 14/14 PASS** (prettier clean; mobile 16 suites/138; validators 182; check:vendor-sync 44 in sync; all 11 fns boot; db:reset 34 migrations incl. `20260531000034`; db:assert-rating-precision `numeric(3,2)`; db:assert-rating-scale CHECK intact; no `search.test` flake). **diff-reviewer (whole-diff, scoped) → PASS**, no actionable findings (RP1–RP12; every file in Allowed Files incl. `.prettierignore`; `_shared` in sync; lossless migration; `formatRating` keeps 1-dp renders byte-identical; commingled OTHER features out of scope). Appended Completed entry to PROJECT_STATE.md; added the rating-precise-entry decision to DECISIONS.md (reverses "two-decimal OUT"); added the RN `locationX`-vs-`pageX` drag gotcha to KNOWN_GOTCHAS.md; finalized NEXT_SESSION (`status: done`, handoff evidence, next paste-prompt). **Cleared `active`** + added to Completed today. Not a numbered ROADMAP phase. Next: resume `/autopilot 11` (Phase 11 — privacy/safety/moderation). Open manual: M-supabase-services-up, M-drag-accuracy, M-precise-entry-e2e.
+- 2026-05-31T19:10:00Z — /goal — features/rating-precise-entry — turns 1–2: **DONE — 12/12 (RP1–RP12).** Turn 1 shipped all 5 PLAN steps: validator `RatingValueSchema` `0.1`→**`0.01`** float-tolerant + message + doc comments; `_shared` re-vendor (44 in sync); **`StarRating` drag fix** (absolute `pageX` − measured row window-left, guarded `measureInWindow`; drag still snaps 0.1; right-edge→5.0) + exported **`formatRating`** (≥1 dp, 2nd only if non-zero); **editable `rate-rating-input`** (decimal-pad, maxLength 4, parse/clamp[0,5]/round-2dp, drag syncs, empty→unset); migration **`numeric(3,1)`→`numeric(3,2)`** + new `db:assert-rating-precision`. Turn-1 verifier failed ONLY on `prettier --check .` (20 files, all under the newly-added unrelated `legible_life_landing_illustration_asset_pack/`); turn 2 added that dir to `.prettierignore` (added to PLAN Allowed Files first per R5) + fixed 2 LOW doc nits. **verifier re-run → 14/14 PASS** (mobile 138, validators 182, 11 fns boot, db:reset 34 migrations, both DB asserts). **diff-reviewer → PASS** (no findings; reversal of "two-decimal OUT" recorded for handoff; commingled OTHER features out of scope). `status: done`; `active` kept for `/handoff`. Next: /handoff features/rating-precise-entry
 - 2026-05-31T18:45:00Z — /plan-feature — features/rating-precise-entry — PLAN.md written (Allowed Files + 6 ordered steps); VERIFY normalized (14 concrete commands, +`db:assert-rating-precision`). Plan research: every read-only rating display already routes through `StarRating showValue` → `formatRating` covers feed/post/Top-5 with **no edits** to those files (ScoreBadge = search score, excluded); display rule refined to **≥1 dp, 2nd dp only if non-zero** so existing 1-dp renders/tests don't churn; migration is a lossless `numeric(3,1)`→`(3,2)` widening. **Plan-approval gate auto-approved per user instruction** (skipped ExitPlanMode). Next: goal loop.
 - 2026-05-31T18:40:00Z — /scope-feature — features/rating-precise-entry — scoped; feature docs written (SPEC/ACCEPTANCE/VERIFY/RISKS/NEXT_SESSION). RP1–RP12. Fixes the `StarRating` drag glitch (absolute `pageX` − row window-left, drag still snaps 0.1) **and** makes the `X/5` readout tap-to-edit to **2 decimals** (e.g. 4.82) — reversing continuous-rating-scale's "two-decimal OUT". Spans validator (0.1→**0.01** step, float-tolerant), `_shared` re-vendor (server parity), migration `numeric(3,1)`→**`numeric(3,2)`** + new `db:assert-rating-precision`, and a shared `formatRating` (trim trailing zeros, ≤2dp) across feed/profile/post/Rate. User directed: chain straight into plan + goal with **auto-approve** (skip the plan-approval gate). Next: /plan-feature features/rating-precise-entry/SPEC.md
 - 2026-05-31T18:25:00Z — fix (direct, user-approved; no active feature) — `supabase/seed.sql` — **durable auth-user sign-in fix.** The signup-identity handoff's `db:reset` re-exposed the seeded `auth.users` defect (NULL GoTrue token columns → 500 "Database error querying schema" + placeholder bcrypt). Re-applied the live patch to unblock, then appended a durable backfill to `seed.sql`: coalesce token columns to `''` + `encrypted_password = extensions.crypt('legible-dev', extensions.gen_salt('bf'))` for `%@legiblelife.dev` (schema-qualified — pgcrypto lives in `extensions`). Ran `db:reset` from the new seed → all 7 dev users `pw_ok`/`tokens_blank`; `POST /auth/v1/token` for jake → **HTTP 200 + access_token**. User chose "quick direct edit" over routing through the pipeline. KNOWN_GOTCHAS "Seeded auth.users…" marked **RESOLVED**. (No tracked-feature scope; outside the scope→plan→goal→handoff flow by explicit user choice.)

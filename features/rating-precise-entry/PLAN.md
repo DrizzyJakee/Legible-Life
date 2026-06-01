@@ -44,6 +44,7 @@ every layer, so a client-only rollback is safe.
 | `supabase/functions/_shared/**` | Re-vendored validators/types (output of `vendor:shared`) — server parity | RP9 |
 | `supabase/scripts/db-assert-rating-precision.sql` | New psql assertion: column `numeric_scale = 2` and the `0 ≤ value ≤ 5` CHECK retained | RP8 |
 | `supabase/package.json` | Add the `db:assert-rating-precision` script | RP8 |
+| `.prettierignore` | Exclude the newly-added `legible_life_landing_illustration_asset_pack/` (Xcode `.xcassets` + asset manifest + sample code) so the feature's repo-wide `prettier --check .` VERIFY command passes — consistent with the file's existing generated/vendored excludes. Added mid-goal (turn 1→2) per R5 when the verifier surfaced it. | RP12 |
 | `CURRENT.md` | Track active stage, turn, timestamp, activity log | All |
 | `features/rating-precise-entry/PLAN.md` | Record approved scope updates if `/goal` finds a needed file outside this set | All |
 | `features/rating-precise-entry/NEXT_SESSION.md` | Track turn status, evidence, blockers, next prompt | All |
@@ -124,12 +125,15 @@ CHECK survived).
   `Text`; keep the "Drag to rate" hint when unset. `onChangeText`: keep the raw
   buffer for intermediate states (`"4."`); parse `Number`; if finite, `clamp [0,5]`
   then `Math.round(x*100)/100` → `setRatingValue`; if empty/NaN → `setRatingValue(null)`.
-  The `StarRating onRate` handler sets `ratingValue` **and** `setRatingText(formatRating(v))`
-  so drag syncs the field. On blur, normalize `ratingText` to `formatRating(ratingValue)`
-  or `''`. Publish gating + `createRating` body unchanged (`ratingValue`). Tests in
-  `compose.test.tsx`: type `4.82` → stars value 4.82, Publish enabled, body
-  `ratingValue: 4.82`; type `7` → clamps to 5; type `4.825` → rounds to 4.83; clear →
-  Publish disabled; drag/tap sets a 0.1 value that appears in the field.
+  `maxLength={4}` caps the field at `X.YY`, so 3-decimal input is structurally
+  impossible (the `Math.round(·*100)/100` also defends against `Number()` float
+  noise). The `StarRating onRate` handler sets `ratingValue` **and**
+  `setRatingText(formatRating(v))` so drag syncs the field. On blur, normalize
+  `ratingText` to `formatRating(ratingValue)` or `''`. Publish gating +
+  `createRating` body unchanged (`ratingValue`). Tests in `compose.test.tsx`: type
+  `4.82` → field/readout reflect it + body `ratingValue: 4.82`; type `7` → clamps to
+  5 (published); clear → Publish disabled; drag sets a 0.1 value that appears in the
+  field.
 - Acceptance link: RP2, RP3, RP4, RP5, RP10
 
 ### Step 5 — Migration + DB-precision assertion

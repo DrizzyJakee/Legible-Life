@@ -1,7 +1,7 @@
 // Rate-compose screen (project D4 via Phase 3 `POST /ratings`): the destination
 // for both the `+` tab (after item search) and post-detail "rate it too" (item
-// pre-filled). Drag-to-rate 0–5 in 0.1 steps (starts empty), optional review,
-// 0–6 photos via the Phase 2
+// pre-filled). Rate 0–5 (drag the stars → nearest 0.1; tap the number → type an
+// exact 0.01 value like 4.82; starts empty), optional review, 0–6 photos via the Phase 2
 // pipeline, visibility. Publishing produces one activity_events row (0019
 // trigger) that lands at the top of the author's Friends feed (P5p / P5q).
 
@@ -17,7 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { uploadImageAsset } from '../src/api/media';
 import { createRating } from '../src/api/ratings';
@@ -35,6 +35,7 @@ import {
   Toggle,
   type IconName,
 } from '../src/ui';
+import { formatRating } from '../src/ui/StarRating';
 
 const MAX_PHOTOS = 6;
 
@@ -62,6 +63,9 @@ export default function RateScreen(): React.JSX.Element {
   const startedPhotoPicker = useRef(false);
 
   const [ratingValue, setRatingValue] = useState<number | null>(null);
+  // The typed buffer for the editable readout, kept separate from `ratingValue` so
+  // intermediate states ("4.", "") don't fight the parsed number.
+  const [ratingText, setRatingText] = useState('');
   const [reviewText, setReviewText] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('friends');
   const [photoIds, setPhotoIds] = useState<string[]>([]);
@@ -126,6 +130,29 @@ export default function RateScreen(): React.JSX.Element {
     } finally {
       setBusy(false);
     }
+  }
+
+  // Stars drag/tap → set the 0.1-rounded value and mirror it into the typed field.
+  function setRatingFromStars(v: number): void {
+    setRatingValue(v);
+    setRatingText(formatRating(v));
+  }
+  // Typed entry → parse, clamp to [0,5], round to 2 dp (the field also caps length at
+  // 4 chars so 3-decimal input is impossible); empty/invalid leaves the rating unset.
+  function onRatingTextChange(raw: string): void {
+    setRatingText(raw);
+    const trimmed = raw.trim();
+    const parsed = trimmed === '' ? NaN : Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      setRatingValue(null);
+      return;
+    }
+    const clamped = Math.min(Math.max(parsed, 0), 5);
+    setRatingValue(Math.round(clamped * 100) / 100);
+  }
+  // On blur, normalize the buffer to the canonical formatted value (or clear it).
+  function onRatingBlur(): void {
+    setRatingText(ratingValue == null ? '' : formatRating(ratingValue));
   }
 
   return (
@@ -204,18 +231,40 @@ export default function RateScreen(): React.JSX.Element {
             testID="rate-stars"
             value={ratingValue ?? 0}
             size={34}
-            onRate={setRatingValue}
+            onRate={setRatingFromStars}
           />
-          <Text
-            testID="rate-readout"
-            style={{
-              fontSize: tokens.fontSize.lg,
-              color: ratingValue == null ? tokens.color.textMuted : tokens.color.text,
-              fontWeight: tokens.fontWeight.semibold,
-            }}
-          >
-            {ratingValue == null ? 'Drag to rate' : `${ratingValue.toFixed(1)} / 5`}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.xs }}>
+            <TextInput
+              testID="rate-rating-input"
+              value={ratingText}
+              onChangeText={onRatingTextChange}
+              onBlur={onRatingBlur}
+              keyboardType="decimal-pad"
+              inputMode="decimal"
+              maxLength={4}
+              placeholder="—"
+              placeholderTextColor={tokens.color.textMuted}
+              accessibilityLabel="Rating out of 5"
+              style={{
+                minWidth: 52,
+                paddingVertical: 2,
+                fontSize: tokens.fontSize.lg,
+                color: ratingValue == null ? tokens.color.textMuted : tokens.color.text,
+                fontWeight: tokens.fontWeight.semibold,
+                textAlign: 'center',
+              }}
+            />
+            <Text
+              testID="rate-readout"
+              style={{
+                fontSize: tokens.fontSize.lg,
+                color: ratingValue == null ? tokens.color.textMuted : tokens.color.text,
+                fontWeight: tokens.fontWeight.semibold,
+              }}
+            >
+              {ratingValue == null ? 'Drag or type to rate' : '/ 5'}
+            </Text>
+          </View>
         </View>
       </View>
 

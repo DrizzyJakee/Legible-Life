@@ -7,6 +7,22 @@ _(none — Phase 10 (notifications) shipped 2026-05-30 via `/autopilot`; Phase 1
 
 ## Completed
 
+### 2026-05-31 — rating-precise-entry (cross-cutting; not a numbered phase)
+
+- **Feature folder:** `features/rating-precise-entry/`
+- **Spec:** [features/rating-precise-entry/SPEC.md](features/rating-precise-entry/SPEC.md)
+- **Acceptance:** 12 of 12 items ticked (RP1–RP12). From two user reports on the just-shipped rating input: the star drag was glitchy ("maxes in the 3s; needs a quick swipe to reach 5") and the `X/5` readout should be editable to two decimals ("manually fill in 4.82/5"). Driven unattended: scope → plan → goal with the **plan-approval gate auto-approved** per user instruction.
+- **Verification:** 14 of 14 automated VERIFY commands PASS, re-run at handoff by the verifier — repo `install --frozen-lockfile`/`lint`/`typecheck`/**`prettier --check .`**/`test`; `@legible/validators` test (**182**, `schemas.test` 88); `mobile` test (**16 suites / 138**); `@legible/types` typecheck; supabase `check:vendor-sync` (**44 in sync**) + `typecheck` + `test:functions-boot` (all 11 fns incl. `ratings`) + `db:reset` (**34 migrations** incl. `20260531000034`) + `db:assert-rating-precision` (scale 2) + `db:assert-rating-scale` (CHECK intact). diff-reviewer (whole-diff, scoped) → **PASS**, no actionable findings.
+- **What landed:**
+  - **Drag fix:** `StarRating` derives the value from absolute `evt.nativeEvent.pageX` minus the row's measured window-left (`measureInWindow` into a ref on layout + responder grant, guarded for jest) instead of target-relative `locationX` (which RN reports relative to the star glyph under the finger). Drag still snaps to `0.1`; a slow drag to the right edge now reaches `5.0`. Pure `ratingFromX` unchanged + range-tested.
+  - **Editable readout:** the Rate screen `X / 5` is a `decimal-pad` `TextInput` (`rate-rating-input`, `maxLength={4}`) bound to a `ratingText` buffer → parse / clamp `[0,5]` / round 2 dp → `ratingValue`; drag syncs the field; empty/invalid → unset (Publish disabled); publish sends the exact value.
+  - **0.01 precision end-to-end:** `RatingValueSchema` `0.1`→**`0.01`** float-tolerant refine (`Math.abs(n*100 - Math.round(n*100)) < 1e-9`), message "multiple of 0.01"; `_shared` re-vendored (server parity, no edge source change); migration `numeric(3,1)`→**`numeric(3,2)`** (lossless widening, CHECK retained) + new `db:assert-rating-precision`.
+  - **Display:** one shared `formatRating` (≥1 decimal, 2nd only when non-zero — `5.0`/`4.8`/`4.82`) drives the `StarRating` label + a11y text, so feed / post / Top-5 get precise values via `showValue` **with no edits to those files**; existing 1-dp renders stay byte-identical.
+- **Decisions:** **reverses** `continuous-rating-scale`'s "two-decimal OUT" (user-requested). See DECISIONS 2026-05-31 — rating-precise-entry.
+- **Open manual checks (carry forward):** `M-supabase-services-up`, `M-drag-accuracy` (slow drag to the right edge reaches 5.0 on device), `M-precise-entry-e2e` (type 4.82 → persists 4.82, renders 4.82 on feed/profile/detail; 0 publishable).
+- **Process note:** turn 1 shipped all 5 PLAN steps; turn 2 cleared the lone verifier blocker — `prettier --check .` had failed on 20 files all under the newly-added, unrelated `legible_life_landing_illustration_asset_pack/` (Xcode `.xcassets` design bundle), fixed by adding that dir to `.prettierignore` (added to PLAN Allowed Files first, per R5).
+- **Files touched (untracked/new — repo has no commits):** `packages/validators/src/rating.ts`; `packages/types/src/rating.ts`; `packages/validators/src/__tests__/schemas.test.ts`; `apps/mobile/src/ui/StarRating.tsx`; `apps/mobile/app/rate.tsx`; `apps/mobile/src/__tests__/{ui,compose}.test.tsx`; `supabase/migrations/20260531000034_rating_precision.sql`; `supabase/functions/_shared/**` (re-vendored); `supabase/scripts/db-assert-rating-precision.sql`; `supabase/package.json`; `.prettierignore`.
+
 ### 2026-05-31 — signup-identity-onboarding (cross-cutting; not a numbered phase)
 
 - **Feature folder:** `features/signup-identity-onboarding/`

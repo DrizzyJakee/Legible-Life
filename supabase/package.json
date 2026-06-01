@@ -18,6 +18,7 @@
     "test:media-rls": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/test-media-rls.sql",
     "db:assert-ratings": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/db-assert-ratings.sql",
     "db:assert-rating-scale": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/db-assert-rating-scale.sql",
+    "db:assert-rating-precision": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/db-assert-rating-precision.sql",
     "test:ratings-rls": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/test-ratings-rls.sql",
     "db:assert-social": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/db-assert-social.sql",
     "test:social-rls": "docker exec -i supabase_db_legible-life psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/test-social-rls.sql",

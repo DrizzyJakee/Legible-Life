@@ -14,6 +14,12 @@ Format per entry:
 
 ---
 
+### RN gesture `locationX` is relative to the touched child, not the responder row — use absolute `pageX` for drag-on-a-row UIs
+- **Where:** `apps/mobile/src/ui/StarRating.tsx` (the drag input); discovered in `rating-precise-entry` (user: "a slow drag maxes in the 3s; needs a quick swipe to reach 5").
+- **What:** A horizontal "drag across a row of N items to pick a value" widget computed `value = ratingFromX(evt.nativeEvent.locationX, rowWidth)`. `nativeEvent.locationX` on responder grant/move is reported **relative to the specific child glyph under the finger (the touch target)**, not the responder row — so as the finger crosses items, `localX` resets to a small per-glyph value and the mapped value undershoots / jitters; a quick flick happens to land right while a slow drag stalls low.
+- **Why:** In RN's gesture-responder system, touch coordinates are relative to the event target node. With interactive/host children inside the responder, the target is a descendant, so `locationX` is in that descendant's coordinate space — not the row's.
+- **Workaround:** Use **absolute** `evt.nativeEvent.pageX` minus the row's window-left: cache the left via `viewRef.current.measureInWindow((x)=>{leftRef.current=x})` on `onLayout` **and** re-measure on `onResponderGrant` (handles a bottom-sheet/scroll reposition), then `localX = pageX - leftRef.current`. `pageX` is absolute regardless of which child is the target, so the math is unambiguous. **Guard `measureInWindow` with `typeof node.measureInWindow === 'function'`** — it is a native method **absent under jest/RNTL** (not in the RN jest preset), so unit tests drive `pageX` with `leftRef` 0; keep the x→value mapping in a pure exported helper so it's testable without a native gesture. (Alternative partial fix — `pointerEvents="none"` on the inner rows to make the responder the target — is less robust than absolute coordinates.)
+
 ### `mobile` Jest suite is flaky on its own (`search.test.tsx`) but stable in the aggregate `pnpm run test`
 - **Where:** `apps/mobile/src/__tests__/search.test.tsx:127` — `expect(mockedSearchTop).toHaveBeenCalledWith('tok','dune')` inside a `waitFor`.
 - **What:** During the `signup-identity-onboarding` handoff, `pnpm --filter mobile run test` (VERIFY cmd 7) failed **once** ("Number of calls: 0") then passed clean on an immediate re-run (16 suites / 128). The same suite passed in `pnpm run test` (cmd 5) in the same handoff. Not a regression — and unrelated to signup-identity (this is search/feed territory).

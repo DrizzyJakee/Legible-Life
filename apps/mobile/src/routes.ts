@@ -7,10 +7,10 @@ import type { Href } from 'expo-router';
  */
 export const ROUTES = {
   root: '/',
-  welcome: '/(auth)/welcome',
-  signIn: '/(auth)/sign-in',
-  signUp: '/(auth)/sign-up',
-  username: '/(auth)/username',
+  welcome: '/welcome',
+  signIn: '/sign-in',
+  signUp: '/sign-up',
+  username: '/username',
   home: '/home',
   profile: '/profile',
   editProfile: '/edit-profile',

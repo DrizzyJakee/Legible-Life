@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
 import WelcomeScreen from '../../app/(auth)/welcome';
 import Index from '../../app/index';
@@ -85,5 +85,25 @@ describe('Welcome screen (U17)', () => {
     expect(getByText(/Rate what you watch/)).toBeTruthy();
     expect(getByTestId('welcome-create-account')).toBeTruthy();
     expect(getByTestId('welcome-sign-in')).toBeTruthy();
+  });
+
+  it('routes the Sign in CTA to the sign-in screen', () => {
+    const router = jest.requireMock('expo-router').useRouter() as { push: jest.Mock };
+    router.push.mockClear();
+
+    const { getByTestId } = render(<WelcomeScreen />);
+    fireEvent.press(getByTestId('welcome-sign-in'));
+
+    expect(router.push).toHaveBeenCalledWith(ROUTES.signIn);
+  });
+
+  it('routes the Get started CTA to the sign-up screen', () => {
+    const router = jest.requireMock('expo-router').useRouter() as { push: jest.Mock };
+    router.push.mockClear();
+
+    const { getByTestId } = render(<WelcomeScreen />);
+    fireEvent.press(getByTestId('welcome-create-account'));
+
+    expect(router.push).toHaveBeenCalledWith(ROUTES.signUp);
   });
 });

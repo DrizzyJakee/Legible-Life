@@ -142,8 +142,8 @@ describe('create picker', () => {
   });
 });
 
-describe('rate screen (P5p / P5q + continuous-rating-scale)', () => {
-  it('pre-fills the item title and publishes a 0.1-precision rating', async () => {
+describe('rate screen (P5p / P5q + continuous-rating-scale + rating-precise-entry)', () => {
+  it('pre-fills the item title and publishes a dragged 0.1 value', async () => {
     mockParams.mockReturnValue({
       itemId: 'i1',
       itemTitle: 'Dune: Part Two',
@@ -156,20 +156,22 @@ describe('rate screen (P5p / P5q + continuous-rating-scale)', () => {
     expect(getByTestId('rate-experience-kind').props.children).toBe('Movie · 2024 · Sci-Fi');
     expect(queryByText('Show')).toBeNull();
 
-    // CR8 — opens with no rating set and Publish disabled (a press is a no-op).
-    expect(getByTestId('rate-readout').props.children).toBe('Drag to rate');
+    // Opens with no rating set (empty field) and Publish disabled (a press is a no-op).
+    expect(getByTestId('rate-readout').props.children).toBe('Drag or type to rate');
+    expect(getByTestId('rate-rating-input').props.value).toBe('');
     fireEvent.press(getByTestId('rate-publish'));
     expect(mockedCreateRating).not.toHaveBeenCalled();
 
-    // CR9 — dragging the star row sets a 0.1-rounded value; the readout reflects it.
+    // RP1/RP4 — dragging maps ABSOLUTE pageX → nearest 0.1 and mirrors into the field.
     const stars = getByTestId('rate-stars-stars');
     fireEvent(stars, 'layout', { nativeEvent: { layout: { width: 250 } } });
-    fireEvent(stars, 'responderGrant', { nativeEvent: { locationX: 235 } }); // 235/250*5 = 4.7
-    expect(getByTestId('rate-readout').props.children).toBe('4.7 / 5');
+    fireEvent(stars, 'responderGrant', { nativeEvent: { pageX: 235 } }); // 235/250*5 = 4.7
+    expect(getByTestId('rate-rating-input').props.value).toBe('4.7');
+    expect(getByTestId('rate-readout').props.children).toBe('/ 5');
 
     fireEvent.changeText(getByTestId('review-input'), 'Loved it');
     fireEvent.press(getByTestId('rate-publish'));
-    // CR10 — Publish sends the exact 0.1-rounded value.
+    // Publish sends the exact dragged value.
     await waitFor(() =>
       expect(mockedCreateRating).toHaveBeenCalledWith('tok', {
         itemId: 'i1',
@@ -178,6 +180,53 @@ describe('rate screen (P5p / P5q + continuous-rating-scale)', () => {
         reviewText: 'Loved it',
       }),
     );
+  });
+
+  it('RP2/RP3/RP5 — typing a 2-decimal value sets, enables, and publishes that value', async () => {
+    mockParams.mockReturnValue({
+      itemId: 'i1',
+      itemTitle: 'Dune: Part Two',
+      itemCategory: 'movie',
+      itemSubtitle: '2024 · Sci-Fi',
+    });
+    const { getByTestId } = render(withQuery(<RateScreen />));
+
+    fireEvent.changeText(getByTestId('rate-rating-input'), '4.82');
+    expect(getByTestId('rate-readout').props.children).toBe('/ 5');
+    fireEvent.press(getByTestId('rate-publish'));
+    await waitFor(() =>
+      expect(mockedCreateRating).toHaveBeenCalledWith('tok', {
+        itemId: 'i1',
+        ratingValue: 4.82,
+        visibility: 'friends',
+      }),
+    );
+  });
+
+  it('RP3 — typed input clamps to 5; clearing the field disables Publish', async () => {
+    mockParams.mockReturnValue({
+      itemId: 'i1',
+      itemTitle: 'Dune: Part Two',
+      itemCategory: 'movie',
+    });
+    const { getByTestId } = render(withQuery(<RateScreen />));
+    const input = getByTestId('rate-rating-input');
+
+    fireEvent.changeText(input, '7'); // > 5 → clamps to 5
+    fireEvent.press(getByTestId('rate-publish'));
+    await waitFor(() =>
+      expect(mockedCreateRating).toHaveBeenCalledWith('tok', {
+        itemId: 'i1',
+        ratingValue: 5,
+        visibility: 'friends',
+      }),
+    );
+
+    mockedCreateRating.mockClear();
+    fireEvent.changeText(input, ''); // cleared → unset → disabled
+    expect(getByTestId('rate-readout').props.children).toBe('Drag or type to rate');
+    fireEvent.press(getByTestId('rate-publish'));
+    expect(mockedCreateRating).not.toHaveBeenCalled();
   });
 
   it('U24 — Edit on the selected-item card routes back to the item picker', () => {

@@ -27,7 +27,7 @@ import {
   TextField,
   Toggle,
 } from '../ui';
-import { ratingFromX } from '../ui/StarRating';
+import { formatRating, ratingFromX } from '../ui/StarRating';
 
 const ALL_ICONS: IconName[] = [
   'home',
@@ -216,17 +216,42 @@ describe('StarRating', () => {
     expect(onRate).toHaveBeenLastCalledWith(2.2);
   });
 
-  it('CR9 — a drag/tap maps the touch x-position to the nearest 0.1', () => {
+  it('RP1 — a drag/tap maps the ABSOLUTE touch x (pageX) to the nearest 0.1', () => {
     const onRate = jest.fn();
     const { getByTestId } = render(<StarRating value={0} onRate={onRate} testID="stars" />);
     const stack = getByTestId('stars-stars');
     fireEvent(stack, 'layout', { nativeEvent: { layout: { width: 250 } } });
-    fireEvent(stack, 'responderGrant', { nativeEvent: { locationX: 235 } }); // 235/250*5 = 4.7
+    // measureInWindow is absent under jest, so leftRef stays 0 → localX = pageX.
+    fireEvent(stack, 'responderGrant', { nativeEvent: { pageX: 235 } }); // 235/250*5 = 4.7
     expect(onRate).toHaveBeenLastCalledWith(4.7);
+  });
+
+  it('RP1 — a slow drag to the right edge reaches 5.0 (the bug: it used to undershoot)', () => {
+    const onRate = jest.fn();
+    const { getByTestId } = render(<StarRating value={0} onRate={onRate} testID="stars" />);
+    const stack = getByTestId('stars-stars');
+    fireEvent(stack, 'layout', { nativeEvent: { layout: { width: 250 } } });
+    fireEvent(stack, 'responderGrant', { nativeEvent: { pageX: 10 } });
+    // Dragging to / past the right edge — pageX is absolute, so it maxes at 5.0.
+    fireEvent(stack, 'responderMove', { nativeEvent: { pageX: 250 } });
+    expect(onRate).toHaveBeenLastCalledWith(5);
   });
 });
 
-describe('ratingFromX (continuous-rating-scale drag math)', () => {
+describe('formatRating (rating-precise-entry display rule)', () => {
+  it.each([
+    [5, '5.0'],
+    [4.8, '4.8'],
+    [4.82, '4.82'],
+    [4.5, '4.5'],
+    [0, '0.0'],
+    [4.829, '4.83'], // >2dp rounds to 2dp before formatting
+  ])('formats %p as %p', (value, expected) => {
+    expect(formatRating(value)).toBe(expected);
+  });
+});
+
+describe('ratingFromX (drag math — nearest 0.1)', () => {
   it.each([
     [0, 0],
     [250, 5],
